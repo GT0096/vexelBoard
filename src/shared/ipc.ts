@@ -587,6 +587,8 @@ export interface GlassAPI {
     idOrName: string,
     target: 'workspace' | 'antigravity'
   ) => Promise<{ ok: boolean; targetPath?: string; error?: string }>
+  detectGlobalSkillApps?: () => Promise<DetectedExternalAiApp[]>
+  syncGlobalSkills?: (appIds?: ExternalAiAppId[]) => Promise<GlobalSkillSyncResult>
   getCompanionStatus?: () => Promise<CompanionBridgeStatus>
   syncCompanionSnapshot?: (snapshot: AgentBoardSnapshot) => void
   onCompanionMutations?: (
@@ -641,6 +643,25 @@ export interface SaveSkillInput {
   description: string
   body: string
   target: 'workspace' | 'custom' | 'antigravity'
+}
+
+export type ExternalAiAppId = 'gemini' | 'claude' | 'openai'
+
+export interface DetectedExternalAiApp {
+  id: ExternalAiAppId
+  label: string
+  detected: boolean
+  detectedBy: string[]
+  targetDirs: string[]
+  installedSkills: string[]
+}
+
+export interface GlobalSkillSyncResult {
+  ok: boolean
+  bundledSkills: string[]
+  apps: DetectedExternalAiApp[]
+  syncedTargets: Array<{ appId: ExternalAiAppId; targetDir: string; skills: string[] }>
+  errors: string[]
 }
 
 export interface CompanionBridgeStatus {

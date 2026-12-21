@@ -46,6 +46,11 @@ import {
   saveSkill
 } from './skillManager'
 import {
+  detectExternalAiApps,
+  resolveBundledSkillsDir,
+  syncGlobalSkillsToDetectedApps
+} from './globalSkillInstaller'
+import {
   getCompanionStatus,
   saveCompanionSelectionCapture,
   startCompanionServer,
@@ -546,6 +551,23 @@ function registerIpc(): void {
     (_e, idOrName: string, target: 'workspace' | 'antigravity') =>
       exportSkillToTarget(idOrName, target)
   )
+  ipcMain.handle('skills:detectGlobalApps', () =>
+    detectExternalAiApps({
+      bundledSkillsDir: resolveBundledSkillsDir({
+        bundledSkillsDir: app.isPackaged ? join(process.resourcesPath, 'skills') : undefined,
+        workspaceDir: process.cwd()
+      })
+    })
+  )
+  ipcMain.handle('skills:syncGlobal', (_e, appIds?: Array<'gemini' | 'claude' | 'openai'>) =>
+    syncGlobalSkillsToDetectedApps({
+      bundledSkillsDir: resolveBundledSkillsDir({
+        bundledSkillsDir: app.isPackaged ? join(process.resourcesPath, 'skills') : undefined,
+        workspaceDir: process.cwd()
+      }),
+      appIds
+    })
+  )
   ipcMain.handle('companion:status', () => getCompanionStatus())
   ipcMain.on('companion:syncSnapshot', (_e, snapshot: any) => {
     if (snapshot && typeof snapshot === 'object') {
@@ -1002,10 +1024,24 @@ app.whenReady().then(() => {
     }
   )
 
-  configureSkillPaths({
-    userDataDir: app.getPath('userData'),
+  const bundledSkillsDir = resolveBundledSkillsDir({
+    bundledSkillsDir: app.isPackaged ? join(process.resourcesPath, 'skills') : undefined,
     workspaceDir: process.cwd()
   })
+
+  configureSkillPaths({
+    userDataDir: app.getPath('userData'),
+    workspaceDir: process.cwd(),
+    bundledSkillsDir
+  })
+
+  // Auto-sync bundled skills globally to detected AI desktop apps (covers macOS drag-to-Applications
+  // and AI apps installed after Vexelboard). Never blocks startup.
+  try {
+    syncGlobalSkillsToDetectedApps({ bundledSkillsDir })
+  } catch (err) {
+    console.warn('[Skills] Global AI app skill auto-sync failed:', err)
+  }
 
   registerIpc()
   createWindow()

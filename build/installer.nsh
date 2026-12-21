@@ -167,6 +167,188 @@
     Exch $R1
   FunctionEnd
 
+  ; Wildcard path existence check (e.g. Microsoft Store MSIX package prefixes):
+  ; Push <pattern> ; Call vbWildcardExists ; Pop <out: "1" or "">
+  Function vbWildcardExists
+    Exch $R0 ; pattern
+    Push $R1
+    Push $R2
+    Push $R3
+
+    StrCpy $R3 ""
+    FindFirst $R1 $R2 "$R0"
+    loop_wildcard:
+      StrCmp $R2 "" done_wildcard
+      StrCmp $R2 "." next_wildcard
+      StrCmp $R2 ".." next_wildcard
+        StrCpy $R3 "1"
+        Goto done_wildcard
+      next_wildcard:
+        FindNext $R1 $R2
+        Goto loop_wildcard
+    done_wildcard:
+    FindClose $R1
+
+    StrCpy $R0 $R3
+    Pop $R3
+    Pop $R2
+    Pop $R1
+    Exch $R0
+  FunctionEnd
+
+  ; Copy every bundled skill directory (containing SKILL.md) from $INSTDIR\resources\skills
+  ; into the given global skills root directory:
+  ; Push <targetSkillsDir> ; Call vbCopyBundledSkillsToDir
+  Function vbCopyBundledSkillsToDir
+    Exch $R0 ; targetSkillsDir
+    Push $R1 ; FindFirst handle
+    Push $R2 ; entry name
+    Push $R3 ; source skill dir
+    Push $R4 ; dest skill dir
+
+    ${IfNot} ${FileExists} "$INSTDIR\resources\skills\*.*"
+      Goto copy_skills_done
+    ${EndIf}
+
+    CreateDirectory "$R0"
+    FindFirst $R1 $R2 "$INSTDIR\resources\skills\*"
+    copy_skills_loop:
+      StrCmp $R2 "" copy_skills_close
+      StrCmp $R2 "." copy_skills_next
+      StrCmp $R2 ".." copy_skills_next
+        StrCpy $R3 "$INSTDIR\resources\skills\$R2"
+        ${If} ${FileExists} "$R3\SKILL.md"
+          StrCpy $R4 "$R0\$R2"
+          CreateDirectory "$R4"
+          CopyFiles /SILENT "$R3\*.*" "$R4"
+          DetailPrint "Installed Vexelboard skill '$R2' to $R4"
+        ${EndIf}
+      copy_skills_next:
+        FindNext $R1 $R2
+        Goto copy_skills_loop
+    copy_skills_close:
+    FindClose $R1
+
+    copy_skills_done:
+    Pop $R4
+    Pop $R3
+    Pop $R2
+    Pop $R1
+    Pop $R0
+  FunctionEnd
+
+  ; Detect installed AI desktop applications (Antigravity/Gemini, Claude, ChatGPT/OpenAI Codex)
+  ; and install all bundled Vexelboard skills globally into each detected app's skill directory.
+  Function vbInstallGlobalSkills
+    Push $0
+    Push $1
+    Push $R0 ; USERPROFILE
+    Push $R1 ; LOCALAPPDATA
+    Push $R2 ; APPDATA
+    Push $R3 ; ProgramFiles
+    Push $R4 ; detected flag
+
+    ${IfNot} ${FileExists} "$INSTDIR\resources\skills\*.*"
+      DetailPrint "No bundled skills found under $INSTDIR\resources\skills; skipping global skill install."
+      Goto install_global_done
+    ${EndIf}
+
+    ReadEnvStr $R0 "USERPROFILE"
+    ${If} $R0 == ""
+      StrCpy $R0 "$PROFILE"
+    ${EndIf}
+    ${If} $R0 == ""
+      DetailPrint "USERPROFILE is empty; skipping global skill install."
+      Goto install_global_done
+    ${EndIf}
+
+    ReadEnvStr $R1 "LOCALAPPDATA"
+    ReadEnvStr $R2 "APPDATA"
+    ReadEnvStr $R3 "ProgramFiles"
+
+    ; 1. Google Antigravity / Gemini
+    StrCpy $R4 "0"
+    ${If} ${FileExists} "$R0\.gemini\*.*"
+    ${OrIf} ${FileExists} "$R1\Programs\Antigravity\*.*"
+    ${OrIf} ${FileExists} "$R1\Antigravity\*.*"
+    ${OrIf} ${FileExists} "$R2\Antigravity\*.*"
+    ${OrIf} ${FileExists} "$R3\Antigravity\*.*"
+      StrCpy $R4 "1"
+    ${EndIf}
+    ${If} $R4 == "1"
+      DetailPrint "Detected Antigravity / Gemini — installing global Vexelboard skills..."
+      Push "$R0\.gemini\config\skills"
+      Call vbCopyBundledSkillsToDir
+      ${If} ${FileExists} "$R0\.gemini\skills\*.*"
+        Push "$R0\.gemini\skills"
+        Call vbCopyBundledSkillsToDir
+      ${EndIf}
+    ${EndIf}
+
+    ; 2. Anthropic Claude Desktop / Claude Code
+    StrCpy $R4 "0"
+    ${If} ${FileExists} "$R0\.claude\*.*"
+    ${OrIf} ${FileExists} "$R2\Claude\*.*"
+    ${OrIf} ${FileExists} "$R1\AnthropicClaude\*.*"
+    ${OrIf} ${FileExists} "$R1\Programs\Claude\*.*"
+    ${OrIf} ${FileExists} "$R1\Programs\claude-desktop\*.*"
+    ${OrIf} ${FileExists} "$R3\Claude\*.*"
+      StrCpy $R4 "1"
+    ${ElseIf} $R1 != ""
+      Push "$R1\Packages\Claude_*"
+      Call vbWildcardExists
+      Pop $0
+      ${If} $0 == "1"
+        StrCpy $R4 "1"
+      ${EndIf}
+    ${EndIf}
+    ${If} $R4 == "1"
+      DetailPrint "Detected Claude — installing global Vexelboard skills..."
+      Push "$R0\.claude\skills"
+      Call vbCopyBundledSkillsToDir
+    ${EndIf}
+
+    ; 3. OpenAI ChatGPT / Codex Desktop
+    StrCpy $R4 "0"
+    ${If} ${FileExists} "$R0\.codex\*.*"
+    ${OrIf} ${FileExists} "$R0\.openai\*.*"
+    ${OrIf} ${FileExists} "$R0\.chatgpt\*.*"
+    ${OrIf} ${FileExists} "$R2\ChatGPT\*.*"
+    ${OrIf} ${FileExists} "$R1\ChatGPT\*.*"
+    ${OrIf} ${FileExists} "$R1\Programs\ChatGPT\*.*"
+    ${OrIf} ${FileExists} "$R1\Programs\Codex\*.*"
+    ${OrIf} ${FileExists} "$R2\Codex\*.*"
+      StrCpy $R4 "1"
+    ${ElseIf} $R1 != ""
+      Push "$R1\Packages\OpenAI.ChatGPT-Desktop*"
+      Call vbWildcardExists
+      Pop $0
+      ${If} $0 == "1"
+        StrCpy $R4 "1"
+      ${EndIf}
+    ${EndIf}
+    ${If} $R4 == "1"
+      DetailPrint "Detected ChatGPT / OpenAI Codex — installing global Vexelboard skills..."
+      Push "$R0\.codex\skills"
+      Call vbCopyBundledSkillsToDir
+      Push "$R0\.agents\skills"
+      Call vbCopyBundledSkillsToDir
+      ${If} ${FileExists} "$R0\.chatgpt\*.*"
+        Push "$R0\.chatgpt\skills"
+        Call vbCopyBundledSkillsToDir
+      ${EndIf}
+    ${EndIf}
+
+    install_global_done:
+    Pop $R4
+    Pop $R3
+    Pop $R2
+    Pop $R1
+    Pop $R0
+    Pop $1
+    Pop $0
+  FunctionEnd
+
   !macro customInstall
     ; Register Vexelboard in Windows App Paths so Start/Search and Win+R resolve it immediately
     WriteRegStr SHELL_CONTEXT "Software\Microsoft\Windows\CurrentVersion\App Paths\${APP_EXECUTABLE_FILENAME}" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
@@ -198,6 +380,9 @@
       ${EndIf}
       SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=3000
     ${EndIf}
+
+    ; Auto-detect Antigravity/Gemini, Claude, and ChatGPT/OpenAI Codex and install global skills
+    Call vbInstallGlobalSkills
 
     ; Notify Windows Shell / Start Menu index immediately
     System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, i 0, i 0)'
@@ -265,6 +450,43 @@
     Exch $R1
   FunctionEnd
 
+  ; Remove ONLY the named Vexelboard skill folder from all known global AI skill targets.
+  ; Never deletes parent folders or unrelated third-party skills.
+  ; Push <homeDir> ; Push <skillName> ; Call un.vbRemoveSkillFromAllTargets
+  Function un.vbRemoveSkillFromAllTargets
+    Exch $R1 ; skillName
+    Exch 1
+    Exch $R0 ; homeDir
+
+    ${If} $R0 == ""
+    ${OrIf} $R1 == ""
+      Goto remove_skill_done
+    ${EndIf}
+
+    ${If} ${FileExists} "$R0\.gemini\config\skills\$R1\*.*"
+      RMDir /r "$R0\.gemini\config\skills\$R1"
+    ${EndIf}
+    ${If} ${FileExists} "$R0\.gemini\skills\$R1\*.*"
+      RMDir /r "$R0\.gemini\skills\$R1"
+    ${EndIf}
+    ${If} ${FileExists} "$R0\.claude\skills\$R1\*.*"
+      RMDir /r "$R0\.claude\skills\$R1"
+    ${EndIf}
+    ${If} ${FileExists} "$R0\.codex\skills\$R1\*.*"
+      RMDir /r "$R0\.codex\skills\$R1"
+    ${EndIf}
+    ${If} ${FileExists} "$R0\.agents\skills\$R1\*.*"
+      RMDir /r "$R0\.agents\skills\$R1"
+    ${EndIf}
+    ${If} ${FileExists} "$R0\.chatgpt\skills\$R1\*.*"
+      RMDir /r "$R0\.chatgpt\skills\$R1"
+    ${EndIf}
+
+    remove_skill_done:
+    Pop $R0
+    Pop $R1
+  FunctionEnd
+
   !macro customUnInstall
     DeleteRegKey SHELL_CONTEXT "Software\Microsoft\Windows\CurrentVersion\App Paths\${APP_EXECUTABLE_FILENAME}"
 
@@ -288,6 +510,50 @@
         ${EndIf}
         SendMessage ${HWND_BROADCAST} ${WM_SETTINGCHANGE} 0 "STR:Environment" /TIMEOUT=3000
       ${EndIf}
+    ${EndIf}
+
+    ; Clean up globally installed Vexelboard skills only on true uninstall (not in-place update)
+    ${IfNot} ${isUpdated}
+      Push $R0
+      Push $R1
+      Push $R2
+
+      ReadEnvStr $R0 "USERPROFILE"
+      ${If} $R0 == ""
+        StrCpy $R0 "$PROFILE"
+      ${EndIf}
+
+      ${If} $R0 != ""
+        ${If} ${FileExists} "$INSTDIR\resources\skills\*.*"
+          FindFirst $R1 $R2 "$INSTDIR\resources\skills\*"
+          un_skills_loop:
+            StrCmp $R2 "" un_skills_close
+            StrCmp $R2 "." un_skills_next
+            StrCmp $R2 ".." un_skills_next
+              ${If} ${FileExists} "$INSTDIR\resources\skills\$R2\SKILL.md"
+                Push "$R0"
+                Push "$R2"
+                Call un.vbRemoveSkillFromAllTargets
+              ${EndIf}
+            un_skills_next:
+              FindNext $R1 $R2
+              Goto un_skills_loop
+          un_skills_close:
+          FindClose $R1
+        ${EndIf}
+
+        ; Fallback cleanup for built-in companion skill names if resources/skills is already missing
+        Push "$R0"
+        Push "vexelboard-canvas"
+        Call un.vbRemoveSkillFromAllTargets
+        Push "$R0"
+        Push "vexelboard-knowledge"
+        Call un.vbRemoveSkillFromAllTargets
+      ${EndIf}
+
+      Pop $R2
+      Pop $R1
+      Pop $R0
     ${EndIf}
   !macroend
 !endif
