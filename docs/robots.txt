@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gt0096.github.io/vexelBoard/sitemap.xml

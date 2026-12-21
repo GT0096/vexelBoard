@@ -1,0 +1,23 @@
+{
+  "name": "Vexelboard — AI Interactive Whiteboard Studio",
+  "short_name": "Vexelboard",
+  "description": "Free local-first desktop AI whiteboard and study studio for Windows, macOS, and Linux with 2D/3D graphs, sandboxed HTML widgets, 16-language Code Studio, SQLite RAG, and MCP skills.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFFDF7",
+  "theme_color": "#FAF6EC",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png"
+    }
+  ]
+}

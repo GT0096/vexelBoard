@@ -187,8 +187,71 @@ test('GitHub Pages website in docs/ and updated docs cover downloads, skills, HT
     'actions/deploy-pages@v4',
     'workflow_dispatch',
     'path: docs',
-    'node --check docs/app.js'
+    'node --check docs/app.js',
+    'docs/robots.txt',
+    'docs/sitemap.xml',
+    'docs/og-image.png',
+    'docs/user-guide.html',
+    'docs/mcp-skills.html',
+    'docs/404.html'
   ]) {
     assert.ok(pagesWorkflow.includes(wfToken), `pages.yml missing ${wfToken}`)
   }
+})
+
+test('GitHub Pages SEO assets, metadata, canonicals, sitemaps, and JSON-LD are valid', () => {
+  for (const rel of [
+    'docs/og-image.png',
+    'docs/robots.txt',
+    'docs/sitemap.xml',
+    'docs/site.webmanifest',
+    'docs/404.html',
+    'docs/user-guide.html',
+    'docs/mcp-skills.html'
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing SEO file ${rel}`)
+  }
+
+  // Verify PNG magic bytes on og-image.png
+  const pngBuf = fs.readFileSync(path.join(ROOT, 'docs', 'og-image.png'))
+  assert.deepEqual(
+    [...pngBuf.subarray(0, 8)],
+    [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    'docs/og-image.png must be a valid PNG image'
+  )
+
+  const robots = fs.readFileSync(path.join(ROOT, 'docs', 'robots.txt'), 'utf8')
+  assert.ok(robots.includes('Sitemap: https://gt0096.github.io/vexelBoard/sitemap.xml'))
+
+  const sitemap = fs.readFileSync(path.join(ROOT, 'docs', 'sitemap.xml'), 'utf8')
+  const indexablePages = [
+    { file: 'index.html', url: 'https://gt0096.github.io/vexelBoard/' },
+    { file: 'user-guide.html', url: 'https://gt0096.github.io/vexelBoard/user-guide.html' },
+    { file: 'mcp-skills.html', url: 'https://gt0096.github.io/vexelBoard/mcp-skills.html' }
+  ]
+  for (const page of indexablePages) {
+    assert.ok(sitemap.includes(`<loc>${page.url}</loc>`), `sitemap.xml missing ${page.url}`)
+
+    const html = fs.readFileSync(path.join(ROOT, 'docs', page.file), 'utf8')
+    assert.ok(html.includes(`<link rel="canonical" href="${page.url}"`), `${page.file} missing canonical ${page.url}`)
+    for (const metaToken of ['property="og:title"', 'property="og:description"', 'property="og:image"', 'name="twitter:card"']) {
+      assert.ok(html.includes(metaToken), `${page.file} missing ${metaToken}`)
+    }
+
+    const h1Count = (html.match(/<h1\b/gi) ?? []).length
+    assert.equal(h1Count, 1, `${page.file} must have exactly one <h1>, found ${h1Count}`)
+
+    const ldMatches = [...html.matchAll(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/gi)]
+    assert.ok(ldMatches.length >= 1, `${page.file} missing JSON-LD structured data`)
+    for (const m of ldMatches) {
+      assert.doesNotThrow(() => JSON.parse(m[1]), `${page.file} contains invalid JSON-LD`)
+    }
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs', 'site.webmanifest'), 'utf8'))
+  assert.equal(manifest.theme_color, '#FAF6EC')
+  assert.equal(manifest.background_color, '#FFFDF7')
+
+  const notFound = fs.readFileSync(path.join(ROOT, 'docs', '404.html'), 'utf8')
+  assert.ok(notFound.includes('noindex, follow'), '404.html should set noindex, follow')
 })

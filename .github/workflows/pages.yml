@@ -28,7 +28,7 @@ jobs:
 
       - name: Validate static site files
         run: |
-          for f in docs/index.html docs/styles.css docs/app.js docs/logo.svg docs/favicon.svg docs/.nojekyll; do
+          for f in docs/index.html docs/user-guide.html docs/mcp-skills.html docs/404.html docs/styles.css docs/app.js docs/logo.svg docs/favicon.svg docs/og-image.png docs/robots.txt docs/sitemap.xml docs/site.webmanifest docs/.nojekyll; do
             test -f "$f" || { echo "::error::Missing required Pages asset: $f"; exit 1; }
           done
           node --check docs/app.js
