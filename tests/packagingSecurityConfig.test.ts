@@ -123,4 +123,18 @@ test('installers bundle skills via extraResources and auto-install global skills
   assert.ok(macScript.includes('$HOME/.claude/skills'))
   assert.ok(macScript.includes('$HOME/.codex/skills'))
   assert.ok(macScript.includes('$HOME/.agents/skills'))
+  assert.ok(macScript.includes('merge_json_mcp_entry'))
+  assert.ok(macScript.includes('upsert_codex_toml_mcp'))
+  assert.ok(macScript.includes('mcp_config.json'))
+  assert.ok(macScript.includes('.claude.json'))
+  assert.ok(macScript.includes('claude_desktop_config.json'))
+  assert.ok(macScript.includes('config.toml'))
+
+  assert.ok(nsh.includes('configure-mcp.ps1'))
+  const psMcp = fs.readFileSync(path.join(ROOT, 'build', 'win', 'configure-mcp.ps1'), 'utf8')
+  assert.ok(psMcp.includes('UTF8Encoding($false)'))
+
+  const gitignore = fs.readFileSync(path.join(ROOT, '.gitignore'), 'utf8')
+  assert.ok(gitignore.includes('.agents/*'))
+  assert.ok(gitignore.includes('!.agents/skills/'))
 })

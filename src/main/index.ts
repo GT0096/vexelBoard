@@ -556,7 +556,8 @@ function registerIpc(): void {
       bundledSkillsDir: resolveBundledSkillsDir({
         bundledSkillsDir: app.isPackaged ? join(process.resourcesPath, 'skills') : undefined,
         workspaceDir: process.cwd()
-      })
+      }),
+      mcpUrl: getCompanionStatus().mcpUrl
     })
   )
   ipcMain.handle('skills:syncGlobal', (_e, appIds?: Array<'gemini' | 'claude' | 'openai'>) =>
@@ -565,6 +566,7 @@ function registerIpc(): void {
         bundledSkillsDir: app.isPackaged ? join(process.resourcesPath, 'skills') : undefined,
         workspaceDir: process.cwd()
       }),
+      mcpUrl: getCompanionStatus().mcpUrl,
       appIds
     })
   )
@@ -1035,14 +1037,6 @@ app.whenReady().then(() => {
     bundledSkillsDir
   })
 
-  // Auto-sync bundled skills globally to detected AI desktop apps (covers macOS drag-to-Applications
-  // and AI apps installed after Vexelboard). Never blocks startup.
-  try {
-    syncGlobalSkillsToDetectedApps({ bundledSkillsDir })
-  } catch (err) {
-    console.warn('[Skills] Global AI app skill auto-sync failed:', err)
-  }
-
   registerIpc()
   createWindow()
 
@@ -1130,6 +1124,23 @@ app.whenReady().then(() => {
       }
     }
   })
+    .then((status) => {
+      // Auto-sync bundled skills and MCP config for detected AI desktop apps (covers macOS
+      // drag-to-Applications and AI apps installed after Vexelboard). Never blocks startup.
+      try {
+        syncGlobalSkillsToDetectedApps({ bundledSkillsDir, mcpUrl: status.mcpUrl })
+      } catch (err) {
+        console.warn('[Skills] Global AI app skill/MCP auto-sync failed:', err)
+      }
+    })
+    .catch((err) => {
+      console.warn('[CompanionServer] Failed to start:', err)
+      try {
+        syncGlobalSkillsToDetectedApps({ bundledSkillsDir })
+      } catch (syncErr) {
+        console.warn('[Skills] Global AI app skill/MCP auto-sync fallback failed:', syncErr)
+      }
+    })
 
   // Global OS click-through toggle
   globalShortcut.register('Alt+Space', () => setClickThrough(!clickThrough))

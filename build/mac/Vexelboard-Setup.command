@@ -8,6 +8,7 @@ SOURCE_APP="$SCRIPT_DIR/Vexelboard.app"
 APP_NAME="Vexelboard"
 SYSTEM_APP="/Applications/${APP_NAME}.app"
 USER_APP="$HOME/Applications/${APP_NAME}.app"
+VEXELBOARD_MCP_URL="http://127.0.0.1:45789/mcp"
 INSTALLED_SKILL_APPS_SUMMARY=""
 
 if [[ ! -d "$SOURCE_APP" ]]; then
@@ -56,6 +57,182 @@ quit_running_app() {
   fi
 }
 
+resolve_node_bin() {
+  local candidate
+  for candidate in /opt/homebrew/bin/node /usr/local/bin/node /usr/bin/node; do
+    if [[ -x "$candidate" ]]; then
+      echo "$candidate"
+      return 0
+    fi
+  done
+  echo "node"
+}
+
+merge_json_mcp_entry() {
+  local file_path="$1"
+  local entry_json="$2"
+  /usr/bin/osascript -l JavaScript - "$file_path" "$entry_json" <<'EOF' || true
+ObjC.import('Foundation')
+function run(argv) {
+  var filePath = argv[0]
+  var entryJson = argv[1]
+  var fm = $.NSFileManager.defaultManager
+  var nsPath = $(filePath)
+  var parent = nsPath.stringByDeletingLastPathComponent
+  fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(parent, true, $(), null)
+
+  var root = {}
+  if (fm.fileExistsAtPath(nsPath)) {
+    var existing = $.NSString.stringWithContentsOfFileEncodingError(nsPath, $.NSUTF8StringEncoding, null)
+    if (existing) {
+      var raw = ObjC.unwrap(existing).trim()
+      if (raw.length > 0) {
+        try {
+          var parsed = JSON.parse(raw)
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+          root = parsed
+        } catch (e) {
+          return
+        }
+      }
+    }
+  }
+
+  var entry = JSON.parse(entryJson)
+  if (!root.mcpServers || typeof root.mcpServers !== 'object' || Array.isArray(root.mcpServers)) {
+    root.mcpServers = {}
+  }
+  root.mcpServers.vexelboard = entry
+
+  var out = $(JSON.stringify(root, null, 2) + '\n')
+  out.writeToFileAtomicallyEncodingError(nsPath, true, $.NSUTF8StringEncoding, null)
+}
+EOF
+}
+
+remove_json_mcp_entry() {
+  local file_path="$1"
+  [[ -f "$file_path" ]] || return 0
+  /usr/bin/osascript -l JavaScript - "$file_path" <<'EOF' || true
+ObjC.import('Foundation')
+function run(argv) {
+  var filePath = argv[0]
+  var nsPath = $(filePath)
+  var existing = $.NSString.stringWithContentsOfFileEncodingError(nsPath, $.NSUTF8StringEncoding, null)
+  if (!existing) return
+  var raw = ObjC.unwrap(existing).trim()
+  if (raw.length === 0) return
+  var root
+  try {
+    root = JSON.parse(raw)
+  } catch (e) {
+    return
+  }
+  if (!root || typeof root !== 'object' || Array.isArray(root)) return
+  if (!root.mcpServers || typeof root.mcpServers !== 'object' || !Object.prototype.hasOwnProperty.call(root.mcpServers, 'vexelboard')) return
+  delete root.mcpServers.vexelboard
+  var out = $(JSON.stringify(root, null, 2) + '\n')
+  out.writeToFileAtomicallyEncodingError(nsPath, true, $.NSUTF8StringEncoding, null)
+}
+EOF
+}
+
+upsert_codex_toml_mcp() {
+  local file_path="$1"
+  local mcp_url="$2"
+  /usr/bin/osascript -l JavaScript - "$file_path" "$mcp_url" <<'EOF' || true
+ObjC.import('Foundation')
+function run(argv) {
+  var filePath = argv[0]
+  var mcpUrl = argv[1].replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+  var fm = $.NSFileManager.defaultManager
+  var nsPath = $(filePath)
+  var parent = nsPath.stringByDeletingLastPathComponent
+  fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(parent, true, $(), null)
+
+  var content = ''
+  if (fm.fileExistsAtPath(nsPath)) {
+    var existing = $.NSString.stringWithContentsOfFileEncodingError(nsPath, $.NSUTF8StringEncoding, null)
+    if (existing) content = ObjC.unwrap(existing).replace(/\r\n?/g, '\n')
+  }
+
+  var lines = content.length > 0 ? content.split('\n') : []
+  var startIdx = -1
+  var endIdx = lines.length
+  for (var i = 0; i < lines.length; i++) {
+    if (/^\s*\[mcp_servers\.vexelboard\]\s*$/.test(lines[i])) {
+      startIdx = i
+      for (var j = i + 1; j < lines.length; j++) {
+        if (/^\s*\[/.test(lines[j])) {
+          endIdx = j
+          break
+        }
+      }
+      break
+    }
+  }
+
+  var outText
+  if (startIdx >= 0) {
+    var foundUrl = false
+    for (var k = startIdx + 1; k < endIdx; k++) {
+      if (/^\s*url\s*=/.test(lines[k])) {
+        lines[k] = 'url = "' + mcpUrl + '"'
+        foundUrl = true
+        break
+      }
+    }
+    if (!foundUrl) {
+      lines.splice(startIdx + 1, 0, 'url = "' + mcpUrl + '"')
+    }
+    outText = lines.join('\n').replace(/\n+$/, '') + '\n'
+  } else {
+    var trimmed = content.replace(/\n+$/, '')
+    outText = trimmed.length > 0
+      ? trimmed + '\n\n[mcp_servers.vexelboard]\nurl = "' + mcpUrl + '"\n'
+      : '[mcp_servers.vexelboard]\nurl = "' + mcpUrl + '"\n'
+  }
+
+  $(outText).writeToFileAtomicallyEncodingError(nsPath, true, $.NSUTF8StringEncoding, null)
+}
+EOF
+}
+
+remove_codex_toml_mcp() {
+  local file_path="$1"
+  [[ -f "$file_path" ]] || return 0
+  /usr/bin/osascript -l JavaScript - "$file_path" <<'EOF' || true
+ObjC.import('Foundation')
+function run(argv) {
+  var filePath = argv[0]
+  var nsPath = $(filePath)
+  var existing = $.NSString.stringWithContentsOfFileEncodingError(nsPath, $.NSUTF8StringEncoding, null)
+  if (!existing) return
+  var content = ObjC.unwrap(existing).replace(/\r\n?/g, '\n')
+  var lines = content.split('\n')
+  var startIdx = -1
+  var endIdx = lines.length
+  for (var i = 0; i < lines.length; i++) {
+    if (/^\s*\[mcp_servers\.vexelboard\]\s*$/.test(lines[i])) {
+      startIdx = i
+      for (var j = i + 1; j < lines.length; j++) {
+        if (/^\s*\[/.test(lines[j])) {
+          endIdx = j
+          break
+        }
+      }
+      break
+    }
+  }
+  if (startIdx < 0) return
+  lines.splice(startIdx, endIdx - startIdx)
+  var outText = lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '')
+  if (outText.length > 0) outText += '\n'
+  $(outText).writeToFileAtomicallyEncodingError(nsPath, true, $.NSUTF8StringEncoding, null)
+}
+EOF
+}
+
 copy_bundled_skills_to_dir() {
   local skills_src="$1"
   local target_dir="$2"
@@ -86,12 +263,20 @@ install_global_skills() {
     if [[ -d "$HOME/.gemini/skills" ]]; then
       copy_bundled_skills_to_dir "$skills_src" "$HOME/.gemini/skills"
     fi
+    merge_json_mcp_entry "$HOME/.gemini/config/mcp_config.json" "{\"url\":\"${VEXELBOARD_MCP_URL}\"}"
     installed_apps+=("Antigravity (Gemini)")
   fi
 
   # 2. Anthropic Claude Desktop / Claude Code
   if [[ -d "$HOME/.claude" || -d "/Applications/Claude.app" || -d "$HOME/Applications/Claude.app" || -d "$HOME/Library/Application Support/Claude" ]]; then
     copy_bundled_skills_to_dir "$skills_src" "$HOME/.claude/skills"
+    merge_json_mcp_entry "$HOME/.claude.json" "{\"type\":\"http\",\"url\":\"${VEXELBOARD_MCP_URL}\"}"
+    if [[ -d "$HOME/Library/Application Support/Claude" ]]; then
+      local node_bin
+      node_bin="$(resolve_node_bin)"
+      local bridge_script="$HOME/.claude/skills/vexelboard-canvas/scripts/vexel-mcp-stdio.mjs"
+      merge_json_mcp_entry "$HOME/Library/Application Support/Claude/claude_desktop_config.json" "{\"command\":\"${node_bin}\",\"args\":[\"${bridge_script}\"]}"
+    fi
     installed_apps+=("Claude")
   fi
 
@@ -102,6 +287,7 @@ install_global_skills() {
     if [[ -d "$HOME/.chatgpt" ]]; then
       copy_bundled_skills_to_dir "$skills_src" "$HOME/.chatgpt/skills"
     fi
+    upsert_codex_toml_mcp "$HOME/.codex/config.toml" "$VEXELBOARD_MCP_URL"
     installed_apps+=("ChatGPT / OpenAI Codex")
   fi
 
@@ -163,6 +349,11 @@ uninstall_global_skills() {
       fi
     done
   done
+
+  remove_json_mcp_entry "$HOME/.gemini/config/mcp_config.json"
+  remove_json_mcp_entry "$HOME/.claude.json"
+  remove_json_mcp_entry "$HOME/Library/Application Support/Claude/claude_desktop_config.json"
+  remove_codex_toml_mcp "$HOME/.codex/config.toml"
 }
 
 run_install_or_update() {
@@ -181,14 +372,14 @@ run_install_or_update() {
     osascript -e "do shell script \"rm -rf $(printf '%q' "$dest") && ditto $(printf '%q' "$SOURCE_APP") $(printf '%q' "$dest") && xattr -cr $(printf '%q' "$dest") && (codesign --verify --deep --strict $(printf '%q' "$dest") || codesign --force --deep --sign - $(printf '%q' "$dest")) || true\" with administrator privileges"
   fi
 
-  # Install global skills in user context (never elevated) so $HOME and ownership match the user
+  # Install global skills and register MCP in user context (never elevated) so $HOME and ownership match the user
   install_global_skills "$dest"
 
   local skills_note=""
   if [[ -n "$INSTALLED_SKILL_APPS_SUMMARY" ]]; then
-    skills_note=" Global Vexelboard skills were installed for: ${INSTALLED_SKILL_APPS_SUMMARY}."
+    skills_note=" Global Vexelboard skills and MCP config were installed for: ${INSTALLED_SKILL_APPS_SUMMARY}."
   else
-    skills_note=" No supported AI desktop apps (Antigravity/Gemini, Claude, ChatGPT/Codex) were detected yet; Vexelboard will auto-sync global skills on launch once installed."
+    skills_note=" No supported AI desktop apps (Antigravity/Gemini, Claude, ChatGPT/Codex) were detected yet; Vexelboard will auto-sync global skills and MCP on launch once installed."
   fi
 
   local launch_choice
@@ -213,7 +404,7 @@ run_uninstall() {
 
   quit_running_app
 
-  # Remove only Vexelboard global skills before deleting the .app bundle (runs as normal user)
+  # Remove only Vexelboard global skills and MCP entries before deleting the .app bundle (runs as normal user)
   uninstall_global_skills "$dest"
 
   if [[ -w "$dest_dir" ]] && [[ -w "$dest" ]]; then

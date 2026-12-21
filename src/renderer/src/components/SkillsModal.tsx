@@ -245,7 +245,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
         )
         onToast?.(
           'success',
-          `Synced ${res.bundledSkills.length} skill(s) globally to ${appNames.join(', ')}`
+          `Synced ${res.bundledSkills.length} skill(s) and MCP config to ${appNames.join(', ')}`
         )
       }
       void refreshData()
@@ -516,7 +516,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
             <div className="vx-bridge-panel">
               <div className="card">
                 <div className="card-title">
-                  <h3>Global Skills for AI Desktop Apps</h3>
+                  <h3>Global Skills &amp; MCP for AI Desktop Apps</h3>
                   <button
                     type="button"
                     className="btn primary"
@@ -528,12 +528,13 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
                     ) : (
                       <RefreshCw size={13} />
                     )}
-                    {syncingGlobal ? 'Syncing...' : 'Sync Global Skills'}
+                    {syncingGlobal ? 'Syncing...' : 'Sync Global Skills & MCP'}
                   </button>
                 </div>
                 <p className="hint">
                   Vexelboard automatically detects installed desktop AI apps during installation
-                  and launch, and installs its companion skills globally into their skill folders.
+                  and launch, installs its companion skills globally, and registers Vexelboard&apos;s
+                  MCP server in their config files.
                 </p>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
                   {detectedApps.length === 0 ? (
@@ -564,12 +565,15 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
                           <span className={`status-pill ${app.detected ? 'ok' : 'off'}`}>
                             <span className={`dot ${app.detected ? 'ok' : 'off'}`} />
                             {app.detected
-                              ? `Detected · ${app.installedSkills.length} synced`
+                              ? `Detected · ${app.installedSkills.length} skills · ${app.mcpRegistered ? 'MCP ready' : 'MCP pending'}`
                               : 'Not detected'}
                           </span>
                         </div>
                         <div className="hint" style={{ margin: 0, wordBreak: 'break-all' }}>
-                          Target: {app.targetDirs.map((d) => <code key={d} style={{ marginRight: 6 }}>{d}</code>)}
+                          Skills: {app.targetDirs.map((d) => <code key={d} style={{ marginRight: 6 }}>{d}</code>)}
+                        </div>
+                        <div className="hint" style={{ margin: 0, wordBreak: 'break-all' }}>
+                          MCP: {app.mcpConfigPaths.map((p) => <code key={p} style={{ marginRight: 6 }}>{p}</code>)}
                         </div>
                       </div>
                     ))
