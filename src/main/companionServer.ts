@@ -592,6 +592,29 @@ const MCP_TOOLS = [
     }
   },
   {
+    name: 'vexelboard_create_html_card',
+    description:
+      'Render ANY self-contained interactive HTML/CSS/JS/SVG/Canvas2D/WebGL widget directly inside the Vexelboard canvas inside a sandboxed iframe (`sandbox="allow-scripts"`). Ideal for interactive 3D diagrams with custom knobs/sliders, simulations, infographics, anatomy/circuit/financial explainers, and data dashboards. Pass `cardId` to update an existing HTML card in place.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string' },
+        cardId: { type: 'string' },
+        title: { type: 'string' },
+        html: { type: 'string' },
+        kind: { type: 'string' },
+        color: { type: 'string' },
+        frameless: { type: 'boolean' },
+        x: { type: 'number' },
+        y: { type: 'number' },
+        width: { type: 'number' },
+        height: { type: 'number' },
+        replaceElementIds: { type: 'array', items: { type: 'string' } }
+      },
+      required: ['html']
+    }
+  },
+  {
     name: 'vexelboard_add_code_card',
     description:
       'Create a runnable Code Card (or patch an existing one when cardId is passed) on the board. Python Code Cards automatically capture returned/assigned hashmaps ({"x": ..., "y": ...}, 3D {"x", "y", "z"}, stock OHLC) and receive connected upstream data via `def transform(data):` or `INPUT`/`DATA` without sys.stdin/json boilerplate. Pass deterministic `id` to wire stages or Graphs/3D Scenes via vexelboard_connect_elements.',
@@ -846,6 +869,31 @@ async function executeMcpToolCall(
         ]
       })
       return pushAndReply(m, `3D scene "${args.title || normalized.title || '3D Scene'}"`)
+    }
+
+    case 'vexelboard_create_html_card': {
+      const m = validateMutationsPayload({
+        replaceElementIds: args.replaceElementIds,
+        mutations: [
+          {
+            type: 'add_html_card',
+            ...(typeof args.id === 'string' && args.id.trim() ? { id: args.id.trim() } : {}),
+            ...(typeof args.cardId === 'string' && args.cardId.trim()
+              ? { cardId: args.cardId.trim() }
+              : {}),
+            ...(typeof args.title === 'string' ? { title: args.title } : {}),
+            html: typeof args.html === 'string' ? args.html : '',
+            ...(typeof args.kind === 'string' ? { kind: args.kind } : {}),
+            ...(typeof args.color === 'string' ? { color: args.color } : {}),
+            ...(typeof args.frameless === 'boolean' ? { frameless: args.frameless } : {}),
+            ...(typeof args.x === 'number' ? { x: args.x } : {}),
+            ...(typeof args.y === 'number' ? { y: args.y } : {}),
+            ...(typeof args.width === 'number' ? { width: args.width } : {}),
+            ...(typeof args.height === 'number' ? { height: args.height } : {})
+          }
+        ]
+      })
+      return pushAndReply(m, `HTML widget "${args.title || args.cardId || 'Interactive HTML'}"`)
     }
 
     case 'vexelboard_add_equation': {

@@ -286,6 +286,21 @@ export interface Scene3DNode {
   createdAt: number
 }
 
+export interface HtmlNode {
+  id: string
+  x: number
+  y: number
+  w: number
+  h: number
+  title?: string
+  html: string
+  kind?: string
+  color?: string
+  frameless?: boolean
+  layerId?: string
+  createdAt: number
+}
+
 export interface VideoBookmark {
   id: string
   timestamp: number
@@ -395,6 +410,7 @@ export interface BoardState {
   imageNodes?: ImageNode[]
   scene3dNodes?: Scene3DNode[]
   graphNodes?: GraphNode[]
+  htmlNodes?: HtmlNode[]
   /** Top-to-bottom z-order layer stack (index 0 = topmost above cards, last = bottommost base) */
   layers?: BoardLayer[]
   /** Active ink layer where new pen strokes, hold-to-snap shapes & vector art are placed */
@@ -414,6 +430,7 @@ export const EMPTY_BOARD: BoardState = {
   imageNodes: [],
   scene3dNodes: [],
   graphNodes: [],
+  htmlNodes: [],
   layers: [
     { id: 'layer-overlay-ink', name: 'Annotations (Top)', kind: 'ink', visible: true, locked: false, opacity: 1 },
     { id: 'layer-cards', name: 'Cards & Widgets', kind: 'elements', visible: true, locked: false, opacity: 1 },

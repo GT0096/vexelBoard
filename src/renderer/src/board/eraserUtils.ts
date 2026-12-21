@@ -490,6 +490,11 @@ export function findElementsInLasso(
         selected.push(gr.id)
       }
     }
+    for (const hn of board.htmlNodes ?? []) {
+      if (isBoxSelectedByLasso(hn.x, hn.y, hn.w || 560, hn.h || 420, poly, polyBounds, strict)) {
+        selected.push(hn.id)
+      }
+    }
   }
 
   for (const st of board.strokes) {

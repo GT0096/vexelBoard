@@ -122,6 +122,12 @@ export function collectOccupiedBoardRects(
     rects.push({ x: gr.x, y: gr.y, w: gw, h: gh })
   }
 
+  for (const hn of board.htmlNodes ?? []) {
+    const hw = hn.w ?? 560
+    const hh = hn.h ?? 420
+    rects.push({ x: hn.x, y: hn.y, w: hw, h: hh })
+  }
+
   for (const va of board.vectorArtNodes ?? []) {
     const vw = Math.max(24, Math.abs(va.width))
     const vh = Math.max(24, Math.abs(va.height))

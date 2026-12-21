@@ -7,6 +7,7 @@ import type {
   EquationNode,
   FontId,
   GraphNode,
+  HtmlNode,
   Scene3DNode,
   ShapeNode,
   TextNode,
@@ -431,6 +432,16 @@ export function buildAgentBoardSnapshot(args: {
       w: Math.round(g.w),
       h: Math.round(g.h)
     })),
+    htmlCards: (board.htmlNodes ?? []).slice(0, 30).map((hn) => ({
+      id: hn.id,
+      title: hn.title || 'HTML Widget',
+      ...(hn.kind ? { kind: hn.kind } : {}),
+      htmlLength: hn.html.length,
+      x: Math.round(hn.x),
+      y: Math.round(hn.y),
+      w: Math.round(hn.w),
+      h: Math.round(hn.h)
+    })),
     imageBase64
   }
 }
@@ -516,6 +527,7 @@ export function applyAgentMutationsToBoard(
   let nextImageNodes = filterDeleted(board.imageNodes ?? [])
   let nextScene3dNodes = filterDeleted(board.scene3dNodes ?? [])
   let nextGraphNodes: GraphNode[] = filterDeleted(board.graphNodes ?? [])
+  let nextHtmlNodes: HtmlNode[] = filterDeleted(board.htmlNodes ?? [])
 
   // Apply move_elements before measuring occupied rects so new items in the same batch see moved positions
   const movedSingleIds = new Set<string>()
@@ -632,6 +644,13 @@ export function applyAgentMutationsToBoard(
         })
       }
       if (!matched) {
+        nextHtmlNodes = nextHtmlNodes.map((hn) => {
+          if (hn.id !== mv.id) return hn
+          matched = true
+          return resolveMove(hn)
+        })
+      }
+      if (!matched) {
         nextScene3dNodes = nextScene3dNodes.map((s3) => {
           if (s3.id !== mv.id) return s3
           matched = true
@@ -729,6 +748,7 @@ export function applyAgentMutationsToBoard(
     for (const c of nextCodeNodes) connectableById.set(c.id, c)
     for (const s3 of nextScene3dNodes) connectableById.set(s3.id, s3)
     for (const g of nextGraphNodes) connectableById.set(g.id, g)
+    for (const hn of nextHtmlNodes) connectableById.set(hn.id, hn)
     for (const d of nextDiagramNodes) connectableById.set(d.id, d)
     for (const t of nextTextNodes) {
       connectableById.set(t.id, {
@@ -938,6 +958,16 @@ export function applyAgentMutationsToBoard(
       } else {
         clusterQueue.push({ key: `m-${idx}`, mutationIndex: idx, w, h })
       }
+    } else if (m.type === 'add_html_card') {
+      if (!m.cardId) {
+        const w = Math.min(1400, Math.max(280, Math.round(m.width ?? 560)))
+        const h = Math.min(1100, Math.max(200, Math.round(m.height ?? 420)))
+        if (typeof m.x === 'number' && typeof m.y === 'number') {
+          rawExplicitItems.push({ mutationIndex: idx, x: Math.round(m.x), y: Math.round(m.y), w, h, topMargin: 0 })
+        } else {
+          clusterQueue.push({ key: `m-${idx}`, mutationIndex: idx, w, h })
+        }
+      }
     }
   })
 
@@ -1028,7 +1058,8 @@ export function applyAgentMutationsToBoard(
       t === 'add_spatial_scene' ||
       t === 'add_reactflow_diagram' ||
       t === 'add_3d_scene' ||
-      t === 'add_graph_card'
+      t === 'add_graph_card' ||
+      t === 'add_html_card'
     ) {
       return 2
     }
@@ -1351,6 +1382,55 @@ export function applyAgentMutationsToBoard(
         break
       }
 
+      case 'add_html_card': {
+        const existingHtml = m.cardId
+          ? nextHtmlNodes.find((hn) => hn.id === m.cardId)
+          : undefined
+        if (existingHtml) {
+          nextHtmlNodes = nextHtmlNodes.map((hn) =>
+            hn.id === existingHtml.id
+              ? {
+                  ...hn,
+                  html: m.html,
+                  ...(m.title !== undefined ? { title: m.title } : {}),
+                  ...(m.kind !== undefined ? { kind: m.kind } : {}),
+                  ...(m.color !== undefined ? { color: m.color } : {}),
+                  ...(m.frameless !== undefined ? { frameless: m.frameless } : {}),
+                  ...(typeof m.width === 'number'
+                    ? { w: Math.min(1400, Math.max(280, Math.round(m.width))) }
+                    : {}),
+                  ...(typeof m.height === 'number'
+                    ? { h: Math.min(1100, Math.max(200, Math.round(m.height))) }
+                    : {})
+                }
+              : hn
+          )
+          createdIds.push(existingHtml.id)
+          appliedCount += 1
+          break
+        }
+        const w = Math.min(1400, Math.max(280, Math.round(m.width ?? 560)))
+        const h = Math.min(1100, Math.max(200, Math.round(m.height ?? 420)))
+        const id = m.id?.trim() || uid('html')
+        const htmlNode: HtmlNode = {
+          id,
+          x: resolvedPos.x,
+          y: resolvedPos.y,
+          w,
+          h,
+          title: m.title || 'Interactive HTML',
+          html: m.html,
+          ...(m.kind ? { kind: m.kind } : {}),
+          ...(m.color ? { color: m.color } : {}),
+          ...(m.frameless !== undefined ? { frameless: m.frameless } : {}),
+          createdAt: now
+        }
+        nextHtmlNodes.push(htmlNode)
+        createdIds.push(id)
+        appliedCount += 1
+        break
+      }
+
       case 'add_3d_scene': {
         const w = Math.max(280, Math.round(m.width ?? 480))
         const h = Math.max(220, Math.round(m.height ?? 380))
@@ -1511,6 +1591,7 @@ export function applyAgentMutationsToBoard(
             nextCodeNodes.find((c) => c.id === id) ??
             nextScene3dNodes.find((s3) => s3.id === id) ??
             nextGraphNodes.find((g) => g.id === id) ??
+            nextHtmlNodes.find((hn) => hn.id === id) ??
             nextDiagramNodes.find((d) => d.id === id)
           if (direct) return direct
 
@@ -1657,7 +1738,8 @@ export function applyAgentMutationsToBoard(
       videoNodes: nextVideoNodes,
       imageNodes: nextImageNodes,
       scene3dNodes: nextScene3dNodes,
-      graphNodes: nextGraphNodes
+      graphNodes: nextGraphNodes,
+      htmlNodes: nextHtmlNodes
     },
     createdIds,
     deletedIds,

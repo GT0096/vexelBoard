@@ -28,11 +28,13 @@ Thank you for contributing to **Vexelboard**! Whether you are fixing bugs, impro
 
 ## Codebase Architecture
 
-- `src/main/`: Electron main process, `BrowserWindow` lifecycle, IPC handlers (`index.ts`), SQLite/vector database (`db.ts`), LLM routing & key encryption (`llmRouter.ts`), media parsing (`mediaService.ts`), and local snippet execution (`codeRunner.ts`).
+- `src/main/`: Electron main process, `BrowserWindow` lifecycle, IPC handlers (`index.ts`), SQLite/vector database (`db.ts`), LLM routing & key encryption (`llmRouter.ts`), media parsing (`mediaService.ts`), local snippet execution (`codeRunner.ts`), companion HTTP/MCP server (`companionServer.ts`), and global AI skill/MCP installer (`globalSkillInstaller.ts`).
 - `src/preload/`: Context-isolated preload script exposing typed APIs to the renderer.
-- `src/shared/`: Shared TypeScript types across main, preload, and renderer (`ipc.ts`).
-- `src/renderer/src/board/`: Whiteboard state and history (`useBoard.ts`), canvas stroke/shape renderer (`render.ts`), color palettes (`backgroundPresets.ts`), eraser math (`eraserUtils.ts`), SVG/image export (`exportUtils.ts`), and workspace storage (`workspaceStore.ts`).
-- `src/renderer/src/components/`: UI components (`App.tsx`, `TopBar.tsx`, `LeftDockToolbar.tsx`, `Toolbar.tsx`, `PenControls.tsx`, `HomeHub.tsx`, `SettingsModal.tsx`, `ReactFlowDiagram.tsx`, `CodeStudioPanel.tsx`, etc.).
+- `src/shared/`: Shared TypeScript types and Zod schemas across main, preload, and renderer (`ipc.ts`, `agentSchema.ts`, `beautifySchema.ts`, `scene3dSchema.ts`).
+- `src/renderer/src/board/`: Whiteboard state and history (`useBoard.ts`), canvas stroke/shape renderer (`render.ts`), viewport culling & caching (`viewportPerf.ts`), color palettes (`backgroundPresets.ts`), eraser math (`eraserUtils.ts`), SVG/image export (`exportUtils.ts`), and workspace storage (`workspaceStore.ts`).
+- `src/renderer/src/components/`: UI components (`App.tsx`, `TopBar.tsx`, `LeftDockToolbar.tsx`, `Toolbar.tsx`, `PenControls.tsx`, `HomeHub.tsx`, `SettingsModal.tsx`, `SkillsModal.tsx`, `CanvasHtmlCard.tsx`, `CanvasGraphCard.tsx`, `Canvas3DScene.tsx`, `ReactFlowDiagram.tsx`, `CodeStudioPanel.tsx`, etc.).
+- `.agents/skills/`: Tracked companion skills bundled into installers (`vexelboard-canvas`, `vexelboard-knowledge`, `create-tutorial`, `create-3d-diagram`).
+- `docs/`: Static Neo-Brutalist GitHub Pages website & interactive user guide (deployed via `.github/workflows/pages.yml`).
 - `src/renderer/src/shapes/`: Shape definitions (`shapeLibrary.ts`) and SVG shape rendering (`ShapeSvg.tsx`). If modifying generated shape data, regenerate with `npm run generate:shapes`.
 - `src/renderer/src/vision/`: MediaPipe webcam hand-tracking engine.
 
@@ -66,7 +68,10 @@ npm run build
 # 3. Lint modified files (or full repo lint)
 npx eslint src/path/to/changed/file.ts
 
-# 4. Verify formatting
+# 4. Run unit & integration tests (Node >= 22)
+node --experimental-strip-types --test tests/htmlCardAndViewportPerf.test.ts tests/globalSkillInstaller.test.ts tests/packagingSecurityConfig.test.ts tests/companionAndLayout.test.ts
+
+# 5. Verify formatting
 npm run format
 ```
 

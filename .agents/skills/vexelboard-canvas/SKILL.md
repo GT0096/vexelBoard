@@ -86,9 +86,16 @@ Run the bundled helper script [scripts/vexel.mjs](./scripts/vexel.mjs) with Node
    ```
    You can wire any Code Card to another Code Card, unified Graph Card, or 3D Scene using `connect --from <id1> --to <id2>` (or `vexelboard_connect_elements` via MCP).
 
+7. **Render arbitrary interactive HTML widgets, 3D diagrams with custom knobs, or infographics (`add-html` / `vexelboard_create_html_card`)**:
+   Vexelboard renders self-contained HTML/CSS/JS/SVG/Canvas2D/WebGL inside a sandboxed `<iframe>` (`sandbox="allow-scripts"`) directly on the canvas with code editor, interact/scroll-lock toggle, reload, resize, and connectors:
+   ```bash
+   node "<skill-dir>/scripts/vexel.mjs" add-html --title "Interactive Infographic" --kind infographic --file ./widget.html --width 760 --height 540
+   ```
+   Pass `--card-id <id>` (or `cardId` via MCP) to update an existing HTML widget in place.
+
 ## MCP Option
 
-Vexelboard also exposes a native Streamable HTTP MCP endpoint while running (check `mcpUrl` in `status`, e.g. `http://127.0.0.1:45789/mcp`) usable by Antigravity (Gemini), Claude, and OpenAI (ChatGPT / Codex) with `vexelboard_status`, `vexelboard_inspect_board`, `vexelboard_capture_selection`, `vexelboard_capture_board`, `vexelboard_move_elements`, `vexelboard_delete_elements`, `vexelboard_add_note`, `vexelboard_create_diagram`, `vexelboard_create_vector_scene`, `vexelboard_create_graph`, `vexelboard_create_3d_scene`, `vexelboard_add_equation`, `vexelboard_add_code_card`, `vexelboard_connect_elements`, and `vexelboard_search_knowledge`.
+Vexelboard also exposes a native Streamable HTTP MCP endpoint while running (check `mcpUrl` in `status`, e.g. `http://127.0.0.1:45789/mcp`) usable by Antigravity (Gemini), Claude, and OpenAI (ChatGPT / Codex) with `vexelboard_status`, `vexelboard_inspect_board`, `vexelboard_capture_selection`, `vexelboard_capture_board`, `vexelboard_move_elements`, `vexelboard_delete_elements`, `vexelboard_add_note`, `vexelboard_create_diagram`, `vexelboard_create_vector_scene`, `vexelboard_create_graph`, `vexelboard_create_3d_scene`, `vexelboard_create_html_card`, `vexelboard_add_equation`, `vexelboard_add_code_card`, `vexelboard_connect_elements`, and `vexelboard_search_knowledge`.
 
 ## Validation
 

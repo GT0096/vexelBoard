@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Vexelboard — AI-Powered Interactive Whiteboard Studio</title>
+    <meta
+      name="description"
+      content="Download Vexelboard for Windows, macOS, and Linux. Local-first infinite AI whiteboard with interactive 2D/3D graphs, sandboxed HTML 3D widgets, 16-language Code Studio, Knowledge Studio RAG, /create-tutorial, and auto-installed MCP skills for Antigravity, Claude, and OpenAI."
+    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body data-board-theme="cream">
+    <!-- Sticky Navbar -->
+    <header class="site-nav">
+      <div class="container nav-inner">
+        <a href="#top" class="brand-link" aria-label="Vexelboard Home">
+          <img src="./logo.svg" alt="Vexelboard logo" />
+          <span>Vexelboard</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="#download">Download</a>
+          <a href="#features">Features</a>
+          <a href="#companion">AI &amp; MCP</a>
+          <a href="#docs">User Guide</a>
+          <a href="#doc-shortcuts">Shortcuts</a>
+        </nav>
+
+        <div class="nav-right">
+          <div class="theme-swatches" role="group" aria-label="Preview board theme">
+            <button
+              type="button"
+              class="theme-dot active"
+              data-theme-choice="cream"
+              title="Studio Cream theme"
+              style="background: #fffdf7"
+            ></button>
+            <button
+              type="button"
+              class="theme-dot"
+              data-theme-choice="butter"
+              title="Butter Sketch theme"
+              style="background: #fef3c7"
+            ></button>
+            <button
+              type="button"
+              class="theme-dot"
+              data-theme-choice="chalk"
+              title="Matcha Chalk theme"
+              style="background: #1b4332"
+            ></button>
+            <button
+              type="button"
+              class="theme-dot"
+              data-theme-choice="blueprint"
+              title="Cobalt Blueprint theme"
+              style="background: #1e3a8a"
+            ></button>
+          </div>
+          <a
+            href="https://github.com/GT0096/vexelBoard"
+            class="btn btn-sm"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+          <a href="#download" class="btn btn-primary btn-sm">Download</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- Hero Section -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div>
+            <div class="hero-eyebrow">
+              <span class="pill" id="release-version-pill">Latest Release</span>
+              <span class="tag bg-mint">Local-First</span>
+              <span class="tag bg-cyan">Apache 2.0</span>
+              <span class="tag bg-lilac">MCP Ready</span>
+            </div>
+
+            <h1 class="hero-title">
+              Think, sketch, code &amp; simulate on one
+              <span class="hero-highlight">infinite AI canvas</span>
+            </h1>
+
+            <p class="hero-subtitle">
+              Vexelboard is a local-first desktop whiteboard &amp; study studio for Windows, macOS,
+              and Linux—combining smooth 60–120fps drawing, 347+ shapes, 16-type 2D/3D graphs,
+              sandboxed HTML 3D widgets, a 16-language Code Studio, SQLite-vec RAG, and automatic
+              global skills + MCP setup for <strong>Antigravity</strong>, <strong>Claude</strong>,
+              and <strong>OpenAI</strong>.
+            </p>
+
+            <div class="hero-ctas">
+              <a
+                id="hero-primary-download"
+                href="https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-Setup.exe"
+                class="btn btn-primary btn-lg"
+              >
+                Download Vexelboard
+              </a>
+              <a href="#docs" class="btn btn-yellow btn-lg">Read User Guide</a>
+            </div>
+
+            <div class="hero-sublinks">
+              <a href="https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-Setup.exe">
+                Windows (.exe)
+              </a>
+              <a href="https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-arm64.dmg">
+                macOS Apple Silicon (.dmg)
+              </a>
+              <a href="https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-x64.dmg">
+                macOS Intel (.dmg)
+              </a>
+              <a
+                href="https://github.com/GT0096/vexelBoard/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                All Releases
+              </a>
+            </div>
+          </div>
+
+          <!-- Interactive Mini-Whiteboard Demo -->
+          <div class="hero-board" aria-label="Interactive Vexelboard preview">
+            <div class="board-chrome">
+              <div class="chrome-dots">
+                <span style="background: #ff5e5b"></span>
+                <span style="background: #ffe566"></span>
+                <span style="background: #7bf1a8"></span>
+              </div>
+              <span>vexelboard-canvas · live HTML 3D widget</span>
+              <span class="hand-note" style="font-size: 15px">try dragging!</span>
+            </div>
+
+            <div class="board-stage">
+              <div class="demo-widget">
+                <div class="demo-widget-header">
+                  <span>/create-3d-diagram · 3D Wave Surface</span>
+                  <span id="wave-readout" style="color: #67e8f9">f=1.6 A=1.0</span>
+                </div>
+                <div class="demo-canvas-wrap">
+                  <canvas id="wave-canvas"></canvas>
+                  <div class="demo-canvas-hint">Drag to orbit · Adjust sliders below</div>
+                </div>
+                <div class="demo-controls">
+                  <label class="demo-slider-group">
+                    <span>Freq</span>
+                    <input id="wave-freq" type="range" min="0.6" max="3.0" step="0.1" value="1.6" />
+                  </label>
+                  <label class="demo-slider-group">
+                    <span>Amp</span>
+                    <input id="wave-amp" type="range" min="0.3" max="1.6" step="0.1" value="1.0" />
+                  </label>
+                  <button type="button" id="wave-play-btn" class="demo-toggle-btn">Pause</button>
+                </div>
+              </div>
+
+              <div class="demo-stickers">
+                <div class="sticker-card bg-yellow">
+                  <strong>/create-tutorial</strong>
+                  <span>YouTube / TXT / PDF → 4-Act visual board</span>
+                </div>
+                <div class="sticker-card bg-mint">
+                  <strong>Code → Graph</strong>
+                  <span>16 local runtimes piped live on canvas</span>
+                </div>
+                <div class="sticker-card bg-cyan">
+                  <strong>MCP :45789</strong>
+                  <span>Antigravity, Claude &amp; Codex synced</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Direct Downloads Section -->
+      <section class="section" id="download">
+        <div class="container">
+          <div class="section-header">
+            <span class="pill bg-coral">Direct Downloads</span>
+            <h2 class="section-title">Install Vexelboard on your desktop</h2>
+            <p class="section-lead">
+              Every installer bundles Vexelboard&apos;s companion skills and automatically detects
+              installed AI desktop apps (<strong>Antigravity / Gemini</strong>,
+              <strong>Claude</strong>, and <strong>ChatGPT / OpenAI Codex</strong>) to register
+              global skills and MCP endpoints with zero manual config.
+            </p>
+          </div>
+
+          <div class="download-grid">
+            <article class="dl-card" data-platform="win">
+              <div class="dl-icon">WIN</div>
+              <h3>Windows (x64)</h3>
+              <p class="dl-meta">
+                Interactive NSIS installer (`Setup.exe`) with Desktop &amp; Start Menu shortcuts,
+                Windows <code>PATH</code> registration, in-place upgrade/uninstall, and automatic
+                global skill + MCP setup.
+              </p>
+              <a
+                href="https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-Setup.exe"
+                class="btn btn-primary"
+              >
+                Download .exe
+              </a>
+            </article>
+
+            <article class="dl-card" data-platform="mac-arm64">
+              <div class="dl-icon">M1+</div>
+              <h3>macOS (Apple Silicon)</h3>
+              <p class="dl-meta">
+                Native <code>arm64</code> DMG for M-series Macs. Includes
+                <code>Update or Uninstall Vexelboard.command</code> to clear quarantine, install/update
+                in place, and sync global AI skills &amp; MCP.
+              </p>
+              <a
+                href="https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-arm64.dmg"
+                class="btn btn-yellow"
+              >
+                Download arm64 .dmg
+              </a>
+            </article>
+
+            <article class="dl-card" data-platform="mac-x64">
+              <div class="dl-icon">MAC</div>
+              <h3>macOS (Intel)</h3>
+              <p class="dl-meta">
+                Native <code>x64</code> DMG for Intel-based Macs. Drag
+                <strong>Vexelboard.app</strong> to Applications or run the bundled setup helper for
+                automatic skill &amp; MCP setup.
+              </p>
+              <a
+                href="https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-x64.dmg"
+                class="btn btn-cyan"
+              >
+                Download x64 .dmg
+              </a>
+            </article>
+
+            <article class="dl-card" data-platform="linux">
+              <div class="dl-icon">LNX</div>
+              <h3>Linux &amp; Source</h3>
+              <p class="dl-meta">
+                Browse release archives, checksums, and release notes on GitHub, or build native
+                <code>AppImage</code> / <code>.deb</code> packages directly with
+                <code>npm run build:linux</code>.
+              </p>
+              <a
+                href="https://github.com/GT0096/vexelBoard/releases/latest"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-mint"
+              >
+                View All Releases
+              </a>
+            </article>
+          </div>
+
+          <div class="dl-note">
+            <span class="tag bg-yellow">TIP</span>
+            <span>
+              <strong>macOS unsigned builds:</strong> Run
+              <code>Update or Uninstall Vexelboard.command</code> inside the DMG (auto-clears
+              quarantine) or right-click <strong>Vexelboard.app → Open</strong> on first launch.
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Capabilities Bento Grid -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-header">
+            <span class="pill bg-mint">Everything Inside</span>
+            <h2 class="section-title">Built for visual thinking, coding &amp; deep learning</h2>
+            <p class="section-lead">
+              Every tool works locally on your machine with zero mandatory cloud accounts.
+            </p>
+          </div>
+
+          <div class="feature-grid">
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-yellow">CANVAS</span>
+                <span class="tag">60–120fps</span>
+              </div>
+              <h3>Infinite Multi-Layer Whiteboard</h3>
+              <p>
+                GPU-composited pan/zoom with overscan card culling, Solid/Dot/Grid backdrops,
+                10 WCAG adaptive palettes, 3-layer stack control, and global
+                <code>Alt+Space</code> click-through desktop overlay mode.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-coral">DRAW &amp; OCR</span>
+                <span class="tag">VTracer</span>
+              </div>
+              <h3>Ink, Hold-to-Snap, Beautify &amp; Vectorize</h3>
+              <p>
+                5 pen styles, paper &amp; section erasers, instant shape snapping, Writing Pad OCR
+                for handwriting &amp; LaTeX equations, AI Beautify (<code>Ctrl+B</code>), and
+                multi-color vector tracing (<code>Ctrl+Shift+B</code>).
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-cyan">HTML WIDGETS</span>
+                <span class="tag">Sandboxed</span>
+              </div>
+              <h3>In-Canvas HTML Renderer &amp; <code>/create-3d-diagram</code></h3>
+              <p>
+                Render any interactive HTML/CSS/JS/SVG/Canvas2D/WebGL widget directly inside the
+                board in a sandboxed iframe—complete with custom knobs, orbit controls, live source
+                editor, reload, and scroll-safe click shield.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-lilac">STORYTELLING</span>
+                <span class="tag">All Fields</span>
+              </div>
+              <h3>Lecture-to-Board <code>/create-tutorial</code></h3>
+              <p>
+                Turn any YouTube transcript, pasted notes, <code>.txt</code>, <code>.md</code>,
+                <code>.srt</code>, or <code>.pdf</code> into a 4-Act visual explanation board for
+                Science, Engineering, Math, CS, Medicine, Law, Audit, Tax, Business, Finance &amp; Trading.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-mint">DIAGRAMS</span>
+                <span class="tag">347+ Shapes</span>
+              </div>
+              <h3>Notes, KaTeX, Shapes &amp; React Flow</h3>
+              <p>
+                Rich Markdown/LaTeX/Mermaid/<code>```3d</code> note cards with in-note sketching,
+                347+ categorized SVG shapes, SpatialScene vectors, ELK/Dagre auto-layout, animated
+                connectors, and 1-click diagram templates.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-orange">PLOTTING</span>
+                <span class="tag">16 Charts</span>
+              </div>
+              <h3>2D/3D Graph Cards &amp; 3D Scenes</h3>
+              <p>
+                Plotly/GeoGebra-style cards for functions, line, area, bar, histogram, scatter, pie,
+                violin, box, candlestick OHLC, heatmap, surface3d, scatter3d, line3d &amp; bar3d—plus
+                canvas-immersed 3D physics/chemistry rigs.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-cyan">CODE STUDIO</span>
+                <span class="tag">16 Languages</span>
+              </div>
+              <h3>Runnable Code &amp; Visual Pipelines</h3>
+              <p>
+                Multi-tab CodeMirror 6 cards executing Python, JS, TS, C++, C, Java, Go, Rust, R,
+                Ruby, PHP, C#, PowerShell, Bash, Lua, Perl &amp; live HTML. Chain
+                <code>Code → Code → Graph / 3D</code> with cyan connectors.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-yellow">LOCAL RAG</span>
+                <span class="tag">sqlite-vec</span>
+              </div>
+              <h3>Knowledge Studio &amp; YouTube Study Cards</h3>
+              <p>
+                Index PDFs, docs, code, YouTube transcripts, and board snapshots into local SQLite
+                FTS5 + vector search. Generate Study Guides, Quizzes, Podcast Scripts, Visual
+                Tutorials, and timestamped video notes.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-top">
+                <span class="tag bg-coral">AI + PRIVACY</span>
+                <span class="tag">BYOK + Ollama</span>
+              </div>
+              <h3>Multi-Provider AI Agent &amp; Detached Chat</h3>
+              <p>
+                Use local <strong>Ollama</strong> offline or encrypted BYOK keys for OpenAI, Gemini,
+                Grok, and Claude. Pin <code>@book</code> citations, run web search/SearXNG, or pop
+                chat out onto a second monitor.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- AI Desktop Companion & Auto-Installed Global Skills -->
+      <section class="section" id="companion">
+        <div class="container">
+          <div class="section-header">
+            <span class="pill bg-cyan">Zero-Config Companion</span>
+            <h2 class="section-title">Works natively inside Antigravity, Claude &amp; ChatGPT</h2>
+            <p class="section-lead">
+              During Windows/macOS installation and app launch, Vexelboard detects installed AI
+              desktop apps and automatically installs global skills and MCP server configs—never
+              creating folders for apps you don&apos;t have and never overwriting existing MCP entries.
+            </p>
+          </div>
+
+          <div class="ai-grid">
+            <article class="ai-card">
+              <div class="feature-top">
+                <h3>Antigravity / Gemini</h3>
+                <span class="tag bg-yellow">Streamable HTTP</span>
+              </div>
+              <ul class="ai-path-list">
+                <li><strong>Global Skills:</strong> <code>~/.gemini/config/skills/</code></li>
+                <li><strong>CLI Fallback:</strong> <code>~/.gemini/skills/</code> (if present)</li>
+                <li><strong>MCP Config:</strong> <code>~/.gemini/config/mcp_config.json</code></li>
+                <li><strong>Endpoint:</strong> <code>http://127.0.0.1:45789/mcp</code></li>
+              </ul>
+            </article>
+
+            <article class="ai-card">
+              <div class="feature-top">
+                <h3>Claude Desktop &amp; Code</h3>
+                <span class="tag bg-coral">HTTP + Stdio Bridge</span>
+              </div>
+              <ul class="ai-path-list">
+                <li><strong>Global Skills:</strong> <code>~/.claude/skills/</code></li>
+                <li><strong>Claude Code MCP:</strong> <code>~/.claude.json</code> (<code>type: "http"</code>)</li>
+                <li>
+                  <strong>Claude Desktop MCP:</strong> <code>claude_desktop_config.json</code> via
+                  zero-dep <code>vexel-mcp-stdio.mjs</code>
+                </li>
+              </ul>
+            </article>
+
+            <article class="ai-card">
+              <div class="feature-top">
+                <h3>OpenAI ChatGPT / Codex</h3>
+                <span class="tag bg-mint">TOML MCP</span>
+              </div>
+              <ul class="ai-path-list">
+                <li><strong>Global Skills:</strong> <code>~/.codex/skills/</code> &amp; <code>~/.agents/skills/</code></li>
+                <li><strong>Optional:</strong> <code>~/.chatgpt/skills/</code> (if present)</li>
+                <li><strong>MCP Config:</strong> <code>~/.codex/config.toml</code></li>
+                <li><strong>Section:</strong> <code>[mcp_servers.vexelboard]</code></li>
+              </ul>
+            </article>
+          </div>
+
+          <div class="skills-strip">
+            <div class="skill-chip bg-yellow">
+              <code>/create-tutorial</code>
+              <p>Turns YouTube, TXT, MD, SRT, or PDF transcripts into 4-Act visual boards across every field.</p>
+            </div>
+            <div class="skill-chip bg-cyan">
+              <code>/create-3d-diagram</code>
+              <p>Writes interactive 3D diagrams with custom knobs/sliders and rich infographics on canvas.</p>
+            </div>
+            <div class="skill-chip bg-mint">
+              <code>vexelboard-canvas</code>
+              <p>Inspects, captures, draws, connects, moves, and vectorizes sketches on the live board.</p>
+            </div>
+            <div class="skill-chip bg-lilac">
+              <code>vexelboard-knowledge</code>
+              <p>Searches indexed PDFs, docs, YouTube transcripts, and board history via local SQLite RAG.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Full Interactive User Documentation -->
+      <section class="section" id="docs">
+        <div class="container">
+          <div class="section-header">
+            <span class="pill bg-lilac">Complete User Documentation</span>
+            <h2 class="section-title">Everything you can do in Vexelboard</h2>
+            <p class="section-lead">
+              Search or jump straight to any feature guide below. All shortcuts, tools, workflows,
+              and companion commands are documented right here.
+            </p>
+          </div>
+
+          <div class="docs-layout">
+            <aside class="docs-sidebar" aria-label="User guide navigation">
+              <input
+                type="search"
+                id="doc-search"
+                class="docs-search-input"
+                placeholder="Search docs (e.g. tutorial, 3D, MCP)..."
+                aria-label="Search user documentation"
+              />
+              <div id="doc-match-count" class="docs-match-count">12 chapters</div>
+              <nav class="docs-toc" id="docs-toc">
+                <a href="#doc-install" class="active">1. Install &amp; AI Setup</a>
+                <a href="#doc-home">2. Projects, Sections &amp; History</a>
+                <a href="#doc-canvas">3. Canvas, Speed, Themes &amp; Overlay</a>
+                <a href="#doc-draw">4. Drawing, OCR, Beautify &amp; Vectorize</a>
+                <a href="#doc-notes">5. Notes, Equations, Shapes &amp; Diagrams</a>
+                <a href="#doc-html">6. HTML Renderer &amp; /create-3d-diagram</a>
+                <a href="#doc-tutorial">7. /create-tutorial Lecture Boards</a>
+                <a href="#doc-graphs">8. 2D/3D Graph Cards &amp; 3D Scenes</a>
+                <a href="#doc-code">9. Code Studio &amp; Pipelines</a>
+                <a href="#doc-rag">10. Knowledge Studio &amp; YouTube</a>
+                <a href="#doc-mcp">11. AI Co-Pilot, MCP &amp; CLI</a>
+                <a href="#doc-shortcuts">12. Shortcuts, Privacy &amp; Fixes</a>
+              </nav>
+            </aside>
+
+            <div class="docs-content" id="docs-content">
+              <div id="docs-empty" class="docs-empty">
+                No documentation chapters matched your search. Clear the filter to view all 12 chapters.
+              </div>
+
+              <!-- 1. Install & AI Setup -->
+              <article class="doc-chapter" id="doc-install">
+                <div class="doc-chapter-head">
+                  <h3>1. Installation, Auto-Updates &amp; Global AI Setup</h3>
+                  <span class="tag bg-yellow">GETTING STARTED</span>
+                </div>
+                <p>
+                  Download the installer for your OS from the <a href="#download"><strong>Download</strong></a>
+                  section above. Re-running the same installer on an existing setup lets you
+                  <strong>Update in place</strong> (preserving all projects, boards, chats, and
+                  Knowledge Studio indexes) or <strong>Uninstall cleanly</strong>.
+                </p>
+                <ul>
+                  <li><strong>Windows:</strong> Adds Desktop &amp; Start Menu shortcuts, registers <code>Vexelboard</code> on <code>PATH</code> and Windows Search, installs global skills, and runs <code>configure-mcp.ps1</code> safely.</li>
+                  <li><strong>macOS:</strong> Run <code>Update or Uninstall Vexelboard.command</code> inside the DMG to clear quarantine, install/update, and configure global skills &amp; MCP as your normal user (never root-owned).</li>
+                  <li><strong>Linux:</strong> Run from source or build with <code>npm run build:linux</code> (<code>AppImage</code> / <code>.deb</code>).</li>
+                  <li><strong>Manual Re-sync Anytime:</strong> Inside Vexelboard, open <strong>Skills → AI Apps &amp; MCP Bridge</strong> and click <strong>Sync Global Skills &amp; MCP</strong>.</li>
+                </ul>
+                <h4>Configuring In-App AI Providers</h4>
+                <div class="table-wrap">
+                  <table class="doc-table">
+                    <thead>
+                      <tr><th>Provider</th><th>Mode</th><th>Default Model</th><th>Highlights</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><strong>Ollama</strong></td><td>Local / Private</td><td><code>gemma4</code></td><td>100% offline; auto-discovers installed models at <code>http://localhost:11434</code>.</td></tr>
+                      <tr><td><strong>OpenAI</strong></td><td>BYOK (Encrypted)</td><td><code>gpt-4o</code></td><td>Custom model IDs + automatic temperature profiles (incl. <code>o1</code>/<code>o3-mini</code>/<code>o4-mini</code>).</td></tr>
+                      <tr><td><strong>Google Gemini</strong></td><td>BYOK (Encrypted)</td><td><code>gemini-2.0-flash</code></td><td>Supports Flash, Pro, and custom model IDs.</td></tr>
+                      <tr><td><strong>xAI Grok</strong></td><td>BYOK (Encrypted)</td><td><code>grok-2-vision-1212</code></td><td>Vision-ready diagram &amp; handwriting support.</td></tr>
+                      <tr><td><strong>Anthropic Claude</strong></td><td>BYOK (Encrypted)</td><td><code>claude-3-7-sonnet-20250219</code></td><td>Strong reasoning, coding, and structured board authoring.</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="doc-callout">
+                  All cloud API keys are encrypted locally using Electron <code>safeStorage</code> (OS credential vault) and never exposed to the renderer process.
+                </div>
+              </article>
+
+              <!-- 2. Home Hub -->
+              <article class="doc-chapter" id="doc-home">
+                <div class="doc-chapter-head">
+                  <h3>2. Home Hub: Projects, Topic Sections &amp; History</h3>
+                  <span class="tag bg-mint">WORKSPACE</span>
+                </div>
+                <p>
+                  Vexelboard organizes work into <strong>Projects</strong> (courses, systems, research topics) containing multiple focused <strong>Topic Sections</strong> (infinite whiteboards). Every section inside a project shares the same AI chat threads and Knowledge Studio library.
+                </p>
+                <ul>
+                  <li><strong>New Project:</strong> Choose a title, description, accent color, and optional first section to jump right in.</li>
+                  <li><strong>Section Cards:</strong> Preview live counts for Notes, Diagrams, Code, Equations, Videos, and Ink before opening.</li>
+                  <li><strong>Top Bar Breadcrumb:</strong> Switch or create Topic Sections directly without returning to the Home Hub.</li>
+                  <li><strong>Resume &amp; Global Search:</strong> Jump back to your last board in 1 click, filter Overall History by element type, and switch between <em>Chats</em> and <em>Creations</em> inside any project.</li>
+                </ul>
+              </article>
+
+              <!-- 3. Infinite Canvas -->
+              <article class="doc-chapter" id="doc-canvas">
+                <div class="doc-chapter-head">
+                  <h3>3. Infinite Canvas, 60–120fps Pan/Zoom, Themes &amp; Overlay</h3>
+                  <span class="tag bg-cyan">PERFORMANCE</span>
+                </div>
+                <p>
+                  Built for large, densely populated study boards without stutter. Camera transforms
+                  update on the GPU compositor inside a single <code>requestAnimationFrame</code>,
+                  deferring React state commits until motion settles.
+                </p>
+                <ul>
+                  <li><strong>Pan/Zoom Optimizations:</strong> Hardware-accelerated <code>translate3d(...) scale(...)</code>, zero forced <code>elementFromPoint</code> reflows on wheel ticks, bounded KaTeX &amp; ink SVG path caches, active-pan blur/transition suspension, and overscan viewport culling for off-screen heavy cards.</li>
+                  <li><strong>10 Adaptive Background Presets:</strong> Studio Cream, Crisp Whiteboard, Butter Sketch, Mint Studio, Sky Grid, Lilac Pop, Peach Sorbet, Matcha Chalk, Cobalt Blueprint, Transparent Glass—plus any custom hex color with automatic WCAG contrast adaptation.</li>
+                  <li><strong>Grid Textures:</strong> Switch between Solid Blank, Dot Matrix, and Graph Grid.</li>
+                  <li><strong>3-Layer Stack:</strong> Independently toggle visibility, lock state, and opacity for <code>Annotations (Top)</code>, <code>Cards &amp; Widgets</code>, and <code>Base Canvas</code>.</li>
+                  <li><strong>Desktop Overlay Mode:</strong> Pair <em>Transparent Glass</em> with global <kbd>Alt+Space</kbd> to draw over any app or toggle click-through pass-through.</li>
+                </ul>
+              </article>
+
+              <!-- 4. Drawing & OCR -->
+              <article class="doc-chapter" id="doc-draw">
+                <div class="doc-chapter-head">
+                  <h3>4. Drawing, Hold-to-Snap, Writing Pad OCR &amp; Vectorize</h3>
+                  <span class="tag bg-coral">FREEHAND</span>
+                </div>
+                <ul>
+                  <li><strong>Pen Tool (<kbd>P</kbd>):</strong> 5 pen styles (<code>Ballpoint</code>, <code>Fountain</code>, <code>Marker</code>, <code>Highlight</code>, <code>Dashed</code>), adaptive ink swatches, and <code>1–24px</code> stroke thickness.</li>
+                  <li><strong>Hold-to-Snap:</strong> Pause briefly at the end of a stroke to snap circles, rectangles, triangles, lines, and arrows into crisp vectors.</li>
+                  <li><strong>Writing Pad OCR:</strong> Switch the <code>Pad</code> menu between Freehand Ink, <strong>Text OCR</strong> (handwriting → editable text), and <strong>Equation OCR</strong> (handwritten math → KaTeX cards).</li>
+                  <li><strong>Eraser (<kbd>E</kbd>):</strong> Paper Eraser (<code>10–160px</code>) splits strokes naturally; Section Delete removes everything inside a marquee box.</li>
+                  <li><strong>AI Beautify (<kbd>Ctrl+B</kbd>) &amp; Vectorize (<kbd>Ctrl+Shift+B</kbd>):</strong> Convert rough sketches into interactive diagrams or multi-color traced SVG vector art (<code>@visioncortex/vtracer</code> + <code>svgo</code>) with visual critic refinement.</li>
+                  <li><strong>Optional Webcam Hand Tracking:</strong> Toggle <strong>Hand</strong> in the bottom dock to control the canvas via offline MediaPipe gestures.</li>
+                </ul>
+              </article>
+
+              <!-- 5. Notes & Diagrams -->
+              <article class="doc-chapter" id="doc-notes">
+                <div class="doc-chapter-head">
+                  <h3>5. Markdown Notes, KaTeX Equations, 347+ Shapes &amp; Diagrams</h3>
+                  <span class="tag bg-yellow">VISUALS</span>
+                </div>
+                <ul>
+                  <li><strong>Markdown Note Cards (<kbd>T</kbd>):</strong> Support headings, tables, checklists, code blocks, inline LaTeX math, <strong>Mermaid</strong> diagrams, embedded <code>```3d</code> scenes, and freehand in-note sketching.</li>
+                  <li><strong>KaTeX Equation Cards:</strong> Double-click any formula card to edit exact LaTeX with instant cached rendering.</li>
+                  <li><strong>347+ SVG Shape Library:</strong> 15 categorized shape collections in the Left Dock—basic geometry, cloud/infra icons, flowcharts, UML, network, database, and UI wireframes.</li>
+                  <li><strong>SpatialScene &amp; React Flow Diagrams:</strong> Create vector illustrations (<code>shape</code>, <code>svg_path</code>, curved/animated <code>connector</code>, <code>cell_strip</code>, <code>text</code>) or interactive ELK/Dagre auto-laid-out diagrams (<code>TB</code> / <code>LR</code>) plus 1-click Flowchart, Architecture, Mindmap, ERD, and User Journey templates.</li>
+                </ul>
+              </article>
+
+              <!-- 6. HTML Renderer & /create-3d-diagram -->
+              <article class="doc-chapter" id="doc-html">
+                <div class="doc-chapter-head">
+                  <h3>6. Interactive HTML Renderer &amp; <code>/create-3d-diagram</code></h3>
+                  <span class="tag bg-cyan">NEW · INTERACTIVE</span>
+                </div>
+                <p>
+                  Vexelboard includes a native <strong>In-Canvas HTML Renderer</strong> (<code>CanvasHtmlCard</code>) that executes self-contained HTML, CSS, JavaScript, SVG, Canvas 2D, and WebGL directly on your whiteboard inside a strictly sandboxed iframe (<code>sandbox="allow-scripts"</code>—no <code>allow-same-origin</code>).
+                </p>
+                <ul>
+                  <li><strong>Scroll-Safe Click Shield:</strong> Unselected widgets let wheel scrolling pass cleanly to pan the board. Click once (or toggle the <strong>Pin Interact</strong> button) to drag 3D cameras, tweak knobs, and zoom inside the widget.</li>
+                  <li><strong>Built-In Live Editor:</strong> Click the <strong>Code/Eye</strong> button on any HTML card to inspect or edit source HTML/CSS/JS live and press <strong>Apply</strong>.</li>
+                  <li><strong>Full Board Citizen:</strong> Drag, resize (8 handles), duplicate, delete, reload simulation state, and wire cyan flowchart connectors to other elements.</li>
+                  <li><strong><code>/create-3d-diagram</code> Skill:</strong> Invoke <code>/create-3d-diagram</code> from Antigravity, Claude, or ChatGPT/Codex (or describe any 3D mechanism, physics simulation, calculator, or editorial infographic) to generate offline-first interactive HTML with yaw/pitch orbit, zoom, play/pause, custom knobs/sliders, and live numeric readouts.</li>
+                </ul>
+                <div class="code-wrap">
+                  <div class="code-header">
+                    <span>CLI · Push an HTML / 3D Widget to the Live Board</span>
+                    <button type="button" class="copy-btn" data-copy>Copy</button>
+                  </div>
+                  <pre><code>node "&lt;vexelboard-canvas-dir&gt;/scripts/vexel.mjs" add-html \
+  --title "Interactive 3D Wave" \
+  --kind 3d \
+  --file ./wave-3d.html \
+  --width 720 --height 520</code></pre>
+                </div>
+              </article>
+
+              <!-- 7. /create-tutorial -->
+              <article class="doc-chapter" id="doc-tutorial">
+                <div class="doc-chapter-head">
+                  <h3>7. Storytelling Lecture Boards with <code>/create-tutorial</code></h3>
+                  <span class="tag bg-lilac">NEW · ALL FIELDS</span>
+                </div>
+                <p>
+                  Invoke <code>/create-tutorial</code> with <strong>any</strong> lecture source—a YouTube URL or transcript, copy-pasted notes, <code>.txt</code>, <code>.md</code>, <code>.srt</code>, <code>.vtt</code>, <code>.pdf</code>, or indexed Knowledge Studio material—to generate a cohesive <strong>4-Act visual storytelling whiteboard</strong> with zero overlapping cards.
+                </p>
+                <ol>
+                  <li><strong>Act I — Hero Hook &amp; Roadmap:</strong> Opening analogy, field badge, learning objectives, and numbered flow.</li>
+                  <li><strong>Act II — Illustrated Mechanism Chapters:</strong> Paired concise storytelling notes, KaTeX equations, and domain-tailored visuals (interactive HTML widgets, SpatialScenes, React Flow diagrams, 2D/3D Graphs, or 3D rigs).</li>
+                  <li><strong>Act III — Worked Real-World Case / Live Lab:</strong> Concrete numbers, patient case, court holding, tax schedule, journal entries, or executable Python lab.</li>
+                  <li><strong>Act IV — Synthesis &amp; Common Traps:</strong> Cheat-sheet visual infographic and exam/practice pitfalls.</li>
+                </ol>
+                <div class="doc-callout cyan">
+                  <strong>Supported Disciplines:</strong> Physics, Chemistry, Biology, Earth Science, Engineering (Mech/Elec/Civil/Aero/Chem), Mathematics &amp; Statistics, CS/AI/Systems, Medicine &amp; Pharmacology, Law &amp; Case Analysis, Audit &amp; Risk Compliance, Tax &amp; Regulatory, Commerce/Accounting &amp; Business Strategy, Finance, Derivatives &amp; Quantitative Trading, Economics &amp; Humanities.
+                </div>
+              </article>
+
+              <!-- 8. Graphs & 3D Scenes -->
+              <article class="doc-chapter" id="doc-graphs">
+                <div class="doc-chapter-head">
+                  <h3>8. 16-Type 2D/3D Graph Cards &amp; Canvas-Immersed 3D Scenes</h3>
+                  <span class="tag bg-orange">VISUALIZATION</span>
+                </div>
+                <p>
+                  Plot functions, tabular data, statistics, market candlesticks, and 3D surfaces inside movable, resizable <strong>Graph Cards</strong>.
+                </p>
+                <ul>
+                  <li><strong>2D Chart Types (12):</strong> <code>function</code>, <code>line</code>, <code>smooth</code>, <code>area</code>, <code>bar</code>, <code>histogram</code>, <code>scatter</code>, <code>pie</code> (donut option), <code>violin</code>, <code>box</code>, <code>candlestick</code> (OHLC), <code>heatmap</code>.</li>
+                  <li><strong>3D Chart Types (4):</strong> <code>surface3d</code>, <code>scatter3d</code>, <code>line3d</code>, <code>bar3d</code>—drag to orbit, <code>Shift+Drag</code> to pan, scroll to zoom, and click Reset.</li>
+                  <li><strong>Customize Drawer:</strong> Pick color palettes, per-series colors, axis styles (<code>origin</code>, <code>frame</code>, <code>box</code>, <code>none</code>), grid/background colors, trendlines, and legend position.</li>
+                  <li><strong>3D Scene Presets:</strong> Drop interactive <code>car</code>, <code>optics_bench</code>, <code>mechanics_rig</code>, <code>chemistry_setup</code>, <code>electromagnetism</code>, or <code>surface_wave</code> assemblies—or compose custom 3D primitives—directly on the canvas or inside <code>```3d</code> note blocks.</li>
+                </ul>
+              </article>
+
+              <!-- 9. Code Studio -->
+              <article class="doc-chapter" id="doc-code">
+                <div class="doc-chapter-head">
+                  <h3>9. 16-Language Code Studio &amp; Visual Code Pipelines</h3>
+                  <span class="tag bg-mint">EXECUTABLE</span>
+                </div>
+                <p>
+                  Drop multi-tab CodeMirror 6 cards to write and run local code across <strong>16 runtimes</strong> (<code>Python</code>, <code>JavaScript</code>, <code>TypeScript</code>, <code>C++</code>, <code>C</code>, <code>Java</code>, <code>Go</code>, <code>Rust</code>, <code>R</code>, <code>Ruby</code>, <code>PHP</code>, <code>C#</code>, <code>PowerShell</code>, <code>Bash</code>, <code>Lua</code>, <code>Perl</code>) plus live <code>HTML / CSS / JS</code> preview.
+                </p>
+                <p>
+                  Chain cards with cyan connectors (<code>Code → Code → Graph / 3D Scene</code>). Running any upstream card (<kbd>Ctrl+Enter</kbd>) automatically passes outputs downstream and updates linked graphs/3D rigs.
+                </p>
+                <div class="code-wrap">
+                  <div class="code-header">
+                    <span>Python · Zero-Boilerplate Visual Pipeline Stage</span>
+                    <button type="button" class="copy-btn" data-copy>Copy</button>
+                  </div>
+                  <pre><code># Stage 1 emits plot data automatically
+x = [0, 1, 2, 3, 4, 5]
+y = [v ** 2 for v in x]
+
+# Stage 2 (connected downstream -> connected Graph Card)
+def transform(data):
+    return {
+        "type": "bar",
+        "title": "Scaled Squares",
+        "x": data["x"],
+        "y": [val * 0.5 for val in data["y"]]
+    }</code></pre>
+                </div>
+              </article>
+
+              <!-- 10. Knowledge Studio & YouTube -->
+              <article class="doc-chapter" id="doc-rag">
+                <div class="doc-chapter-head">
+                  <h3>10. Knowledge Studio (Local RAG) &amp; YouTube Study Cards</h3>
+                  <span class="tag bg-yellow">STUDY STUDIO</span>
+                </div>
+                <ul>
+                  <li><strong>Index Anything Locally:</strong> Upload <code>.pdf</code>, <code>.txt</code>, <code>.md</code>, <code>.json</code>, <code>.csv</code>, or code files, add YouTube links/transcripts, or snapshot your live whiteboard into SQLite FTS5 + <code>sqlite-vec</code> hybrid search.</li>
+                  <li><strong>1-Click Synthesis:</strong> Generate Study Guides, FAQ &amp; Practice Quizzes, two-host Podcast Scripts, and Visual Whiteboard Tutorials grounded strictly in checked sources.</li>
+                  <li><strong>Board Recall:</strong> Run <em>Ask Board</em>, <em>Trace Line of Thought</em> (“How did I get here?”), and <em>Synthesize Concept Map</em>.</li>
+                  <li><strong>YouTube Study Cards:</strong> Play videos inside the canvas, click transcript lines to seek, insert timestamped notes (<code>Add Note @ mm:ss</code>), or launch <strong>Tutorial</strong> straight from captions.</li>
+                </ul>
+              </article>
+
+              <!-- 11. AI Co-Pilot, MCP & CLI -->
+              <article class="doc-chapter" id="doc-mcp">
+                <div class="doc-chapter-head">
+                  <h3>11. AI Co-Pilot, Detached Chat &amp; External Agents (MCP)</h3>
+                  <span class="tag bg-coral">AUTOMATION</span>
+                </div>
+                <p>
+                  Use the in-app AI Panel (or pop it out via <code>↗</code> onto a second monitor), type <code>@</code> to pin Knowledge Studio sources, and turn responses into notes, diagrams, highlights, or full tutorials.
+                </p>
+                <p>
+                  While Vexelboard is open, its local Streamable HTTP MCP server runs at <code>http://127.0.0.1:45789/mcp</code> (discovered via <code>~/.vexelboard-bridge.json</code>) and exposes:
+                </p>
+                <ul>
+                  <li><strong>Inspect &amp; Capture:</strong> <code>vexelboard_status</code>, <code>vexelboard_inspect_board</code>, <code>vexelboard_capture_board</code>, <code>vexelboard_capture_selection</code>, <code>vexelboard_help</code>.</li>
+                  <li><strong>Create &amp; Edit:</strong> <code>vexelboard_add_note</code>, <code>vexelboard_add_equation</code>, <code>vexelboard_add_code_card</code>, <code>vexelboard_create_diagram</code>, <code>vexelboard_create_vector_scene</code>, <code>vexelboard_create_graph</code>, <code>vexelboard_create_3d_scene</code>, <code>vexelboard_create_html_card</code>, <code>vexelboard_connect_elements</code>, <code>vexelboard_move_elements</code>, <code>vexelboard_delete_elements</code>.</li>
+                  <li><strong>RAG Search:</strong> <code>vexelboard_search_knowledge</code>.</li>
+                </ul>
+                <div class="code-wrap">
+                  <div class="code-header">
+                    <span>Global MCP Config · Antigravity (~/.gemini/config/mcp_config.json)</span>
+                    <button type="button" class="copy-btn" data-copy>Copy</button>
+                  </div>
+                  <pre><code>{
+  "mcpServers": {
+    "vexelboard": {
+      "url": "http://127.0.0.1:45789/mcp"
+    }
+  }
+}</code></pre>
+                </div>
+              </article>
+
+              <!-- 12. Shortcuts, Privacy & Troubleshooting -->
+              <article class="doc-chapter" id="doc-shortcuts">
+                <div class="doc-chapter-head">
+                  <h3>12. Keyboard Shortcuts, Local Privacy &amp; Troubleshooting</h3>
+                  <span class="tag bg-mint">REFERENCE</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="doc-table">
+                    <thead>
+                      <tr><th>Shortcut</th><th>Action</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><kbd>V</kbd> / <kbd>H</kbd> / <kbd>P</kbd> / <kbd>T</kbd> / <kbd>E</kbd></td><td>Select / Pan / Pen / Text Note / Eraser</td></tr>
+                      <tr><td><kbd>Space</kbd> + Drag / Middle-Click</td><td>Temporary Pan canvas</td></tr>
+                      <tr><td><kbd>Ctrl</kbd>/<kbd>Cmd</kbd> + Wheel or Pinch</td><td>Zoom in / out</td></tr>
+                      <tr><td><kbd>Ctrl+0</kbd> / <kbd>Shift+1</kbd></td><td>Reset zoom to 100% / Fit content to screen</td></tr>
+                      <tr><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd></td><td>Undo / Redo</td></tr>
+                      <tr><td><kbd>Ctrl+B</kbd> / <kbd>Ctrl+Shift+B</kbd></td><td>AI Beautify / Vectorize selected strokes</td></tr>
+                      <tr><td><kbd>Ctrl+Enter</kbd> <em>(Code Studio)</em></td><td>Run snippet or refresh HTML preview</td></tr>
+                      <tr><td><kbd>Alt+Space</kbd> <em>(Global)</em></td><td>Toggle click-through desktop overlay mode</td></tr>
+                      <tr><td><kbd>@</kbd> <em>(AI Chat)</em></td><td>Autocomplete &amp; pin Knowledge Studio sources</td></tr>
+                      <tr><td><kbd>Arrow Keys</kbd> (+ <kbd>Shift</kbd>)</td><td>Nudge selection 2px (10px with Shift)</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <h4>Quick Troubleshooting</h4>
+                <ul>
+                  <li><strong>Ollama shows Offline:</strong> Start <code>ollama serve</code> and verify the host URL (default <code>http://localhost:11434</code>) in AI Settings.</li>
+                  <li><strong>External AI app doesn&apos;t see Vexelboard MCP/skills yet:</strong> Click <strong>Sync Global Skills &amp; MCP</strong> in the Skills modal, keep Vexelboard open, and start a fresh chat/session in Antigravity, Claude, or Codex.</li>
+                  <li><strong>Can&apos;t scroll past a selected HTML widget:</strong> Click outside the widget (or unpin the lock/interact icon in its header) so wheel events pass through to the canvas.</li>
+                  <li><strong>Can&apos;t click the whiteboard:</strong> Press <kbd>Alt+Space</kbd> to exit desktop click-through mode.</li>
+                </ul>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="brand-link" style="font-size: 16px">
+          <img src="./logo.svg" alt="Vexelboard" style="width: 26px; height: 26px" />
+          <span>Vexelboard · Local-First AI Whiteboard Studio</span>
+        </div>
+        <div class="footer-links">
+          <a href="https://github.com/GT0096/vexelBoard" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/GT0096/vexelBoard/releases/latest" target="_blank" rel="noopener noreferrer">Releases</a>
+          <a href="https://github.com/GT0096/vexelBoard/blob/main/wiki/User-Guide.md" target="_blank" rel="noopener noreferrer">Wiki Guide</a>
+          <a href="https://github.com/GT0096/vexelBoard/blob/main/contribution.md" target="_blank" rel="noopener noreferrer">Contributing</a>
+          <a href="https://github.com/GT0096/vexelBoard/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Apache 2.0</a>
+        </div>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

@@ -30,6 +30,7 @@ import type {
   EquationNode,
   FontId,
   GraphNode,
+  HtmlNode,
   ImageNode,
   InkPoint,
   PortSide,
@@ -44,6 +45,12 @@ import type {
 } from '../types/board'
 import type { GraphPlotSpec } from '../board/graphPlotBuilder'
 import { isItemEditable, isItemVisible, resolveItemLayerId } from '../board/layerUtils'
+import {
+  getCachedInkPath,
+  getCachedKatexHtml,
+  isRectInViewport,
+  type ViewportWorldBounds
+} from '../board/viewportPerf'
 import { FONTS, FONT_ORDER, resolveFontCss } from '../themes'
 import katex from 'katex'
 import getStroke from 'perfect-freehand'
@@ -65,6 +72,9 @@ const Canvas3DSceneCard = lazy(() =>
 )
 const CanvasGraphCard = lazy(() =>
   import('./CanvasGraphCard').then((m) => ({ default: m.CanvasGraphCard }))
+)
+const CanvasHtmlCard = lazy(() =>
+  import('./CanvasHtmlCard').then((m) => ({ default: m.CanvasHtmlCard }))
 )
 
 const MERMAID_TEMPLATE = '\n```mermaid\ngraph TD\n  A[Start] --> B{Decision}\n  B -->|Yes| C[Do it]\n  B -->|No| D[Skip]\n```\n'
@@ -90,7 +100,7 @@ export type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 
 interface ResizeState {
   id: string
-  kind: 'text' | 'equation' | 'diagram' | 'code' | 'video' | 'image' | 'scene3d' | 'graph'
+  kind: 'text' | 'equation' | 'diagram' | 'code' | 'video' | 'image' | 'scene3d' | 'graph' | 'html'
   direction: ResizeDirection
   startX: number
   startY: number
@@ -111,6 +121,7 @@ interface CanvasElementsProps {
   imageNodes?: ImageNode[]
   scene3dNodes?: Scene3DNode[]
   graphNodes?: GraphNode[]
+  htmlNodes?: HtmlNode[]
   shapeNodes?: ShapeNode[]
   selectedId: string | null
   selectedIds?: string[]
@@ -123,6 +134,7 @@ interface CanvasElementsProps {
   onUpdateImage?: (id: string, patch: Partial<ImageNode>, opts?: { history?: boolean }) => void
   onUpdateScene3D?: (id: string, patch: Partial<Scene3DNode>, opts?: { history?: boolean }) => void
   onUpdateGraph?: (id: string, patch: Partial<GraphNode>, opts?: { history?: boolean }) => void
+  onUpdateHtml?: (id: string, patch: Partial<HtmlNode>, opts?: { history?: boolean }) => void
   onSpawnGraphFromCode?: (spec: GraphPlotSpec, sourceCardId?: string) => void
   onSpawnScene3DFromCode?: (spec: Scene3DSpec, sourceCardId?: string) => void
   onStartConnect?: (sourceId: string, port: PortSide, clientX: number, clientY: number) => void
@@ -152,7 +164,10 @@ interface CanvasElementsProps {
   onToast?: (kind: 'info' | 'success' | 'error', message: string) => void
   isLightTheme?: boolean
   boardPalette?: BoardPalette
-  view: CanvasTransform
+  view?: CanvasTransform
+  viewRef?: React.MutableRefObject<CanvasTransform>
+  worldOverlayRef?: React.RefObject<HTMLDivElement | null>
+  viewportBounds?: ViewportWorldBounds | null
   activeTool?: ToolType
   activeThemeAccent: string
   defaultFont?: FontId
@@ -184,6 +199,7 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
   imageNodes,
   scene3dNodes,
   graphNodes,
+  htmlNodes,
   shapeNodes,
   selectedId,
   selectedIds,
@@ -196,6 +212,7 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
   onUpdateImage,
   onUpdateScene3D,
   onUpdateGraph,
+  onUpdateHtml,
   onSpawnGraphFromCode,
   onSpawnScene3DFromCode,
   onStartConnect,
@@ -216,6 +233,9 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
   isLightTheme = false,
   boardPalette,
   view,
+  viewRef,
+  worldOverlayRef,
+  viewportBounds,
   activeTool,
   activeThemeAccent,
   defaultFont = 'jakarta',
@@ -236,7 +256,7 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
   const [eraseMode, setEraseMode] = useState(false)
   const [dragState, setDragState] = useState<{
     id: string
-    kind: 'text' | 'equation' | 'diagram' | 'code' | 'video' | 'image' | 'scene3d' | 'graph'
+    kind: 'text' | 'equation' | 'diagram' | 'code' | 'video' | 'image' | 'scene3d' | 'graph' | 'html'
     startX: number
     startY: number
     initX: number
@@ -322,8 +342,9 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
     if (!dragState) return
 
     const handleWindowPointerMove = (e: PointerEvent): void => {
-      const dx = (e.clientX - dragState.startX) / view.zoom
-      const dy = (e.clientY - dragState.startY) / view.zoom
+      const zoom = Math.max(0.1, viewRef?.current.zoom ?? view?.zoom ?? 1)
+      const dx = (e.clientX - dragState.startX) / zoom
+      const dy = (e.clientY - dragState.startY) / zoom
 
       if (dragState.isMulti) {
         onMoveSelection?.(dx, dy)
@@ -345,6 +366,8 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
         onUpdateScene3D?.(dragState.id, { x: nextX, y: nextY }, { history: false })
       } else if (dragState.kind === 'graph') {
         onUpdateGraph?.(dragState.id, { x: nextX, y: nextY }, { history: false })
+      } else if (dragState.kind === 'html') {
+        onUpdateHtml?.(dragState.id, { x: nextX, y: nextY }, { history: false })
       } else if (dragState.kind === 'text') {
         onUpdateText(dragState.id, { x: nextX, y: nextY }, { history: false })
       } else if (dragState.kind === 'equation') {
@@ -367,7 +390,7 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
     }
   }, [
     dragState,
-    view.zoom,
+    viewRef,
     onMoveSelection,
     onEndMoveSelection,
     onPushHistory,
@@ -378,14 +401,15 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
     onUpdateVideo,
     onUpdateImage,
     onUpdateScene3D,
-    onUpdateGraph
+    onUpdateGraph,
+    onUpdateHtml
   ])
 
   // Pointer down to begin resizing
   const handleResizeStart = (
     e: React.PointerEvent,
     id: string,
-    kind: 'text' | 'equation' | 'diagram' | 'code' | 'video' | 'image' | 'scene3d' | 'graph',
+    kind: 'text' | 'equation' | 'diagram' | 'code' | 'video' | 'image' | 'scene3d' | 'graph' | 'html',
     direction: ResizeDirection
   ): void => {
     e.stopPropagation()
@@ -410,10 +434,13 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
                   ? scene3dNodes?.find((s) => s.id === id)
                   : kind === 'graph'
                     ? graphNodes?.find((g) => g.id === id)
-                    : diagramNodes?.find((d) => d.id === id)
+                    : kind === 'html'
+                      ? htmlNodes?.find((hn) => hn.id === id)
+                      : diagramNodes?.find((d) => d.id === id)
 
-    const initW = node?.w ?? (rect ? Math.round(rect.width / view.zoom) : 480)
-    const initH = node?.h ?? (rect ? Math.round(rect.height / view.zoom) : 340)
+    const zoom = Math.max(0.1, viewRef?.current.zoom ?? view?.zoom ?? 1)
+    const initW = node?.w ?? (rect ? Math.round(rect.width / zoom) : 480)
+    const initH = node?.h ?? (rect ? Math.round(rect.height / zoom) : 340)
 
     setResizeState({
       id,
@@ -435,33 +462,38 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
     if (!resizeState) return
 
     const handleWindowPointerMove = (e: PointerEvent): void => {
-      const dx = (e.clientX - resizeState.startX) / view.zoom
-      const dy = (e.clientY - resizeState.startY) / view.zoom
+      const zoom = Math.max(0.1, viewRef?.current.zoom ?? view?.zoom ?? 1)
+      const dx = (e.clientX - resizeState.startX) / zoom
+      const dy = (e.clientY - resizeState.startY) / zoom
 
       const minW =
         resizeState.kind === 'video'
           ? 380
           : resizeState.kind === 'code'
             ? 320
-            : resizeState.kind === 'scene3d'
-              ? 220
-              : resizeState.kind === 'diagram'
-                ? 200
-                : resizeState.isImmersedText
-                  ? 48
-                  : 160
+            : resizeState.kind === 'html'
+              ? 280
+              : resizeState.kind === 'scene3d'
+                ? 220
+                : resizeState.kind === 'diagram'
+                  ? 200
+                  : resizeState.isImmersedText
+                    ? 48
+                    : 160
       const minH =
         resizeState.kind === 'video'
           ? 320
           : resizeState.kind === 'code'
             ? 240
-            : resizeState.kind === 'scene3d'
-              ? 180
-              : resizeState.kind === 'diagram'
-                ? 140
-                : resizeState.isImmersedText
-                  ? 24
-                  : 60
+            : resizeState.kind === 'html'
+              ? 200
+              : resizeState.kind === 'scene3d'
+                ? 180
+                : resizeState.kind === 'diagram'
+                  ? 140
+                  : resizeState.isImmersedText
+                    ? 24
+                    : 60
 
       let newX = resizeState.initX
       let newY = resizeState.initY
@@ -598,6 +630,18 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
           patch.x = newX
         }
         onUpdateGraph?.(resizeState.id, patch, { history: false })
+      } else if (resizeState.kind === 'html') {
+        const patch: Partial<HtmlNode> = {
+          w: Math.min(1400, Math.max(280, newW)),
+          h: Math.min(1100, Math.max(200, newH))
+        }
+        if (dir === 'n' || dir === 'ne' || dir === 'nw') {
+          patch.y = newY
+        }
+        if (dir === 'w' || dir === 'nw' || dir === 'sw') {
+          patch.x = newX
+        }
+        onUpdateHtml?.(resizeState.id, patch, { history: false })
       }
     }
 
@@ -614,7 +658,7 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
     }
   }, [
     resizeState,
-    view.zoom,
+    viewRef,
     onPushHistory,
     onUpdateText,
     onUpdateEquation,
@@ -623,7 +667,8 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
     onUpdateVideo,
     onUpdateImage,
     onUpdateScene3D,
-    onUpdateGraph
+    onUpdateGraph,
+    onUpdateHtml
   ])
 
   // Selected item toolbar formatting helpers
@@ -637,7 +682,8 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
   // In-note drawing helpers
   const noteLocalPoint = (e: React.PointerEvent<SVGSVGElement>): InkPoint => {
     const rect = e.currentTarget.getBoundingClientRect()
-    return [(e.clientX - rect.left) / view.zoom, (e.clientY - rect.top) / view.zoom, e.pressure || 0.5]
+    const zoom = Math.max(0.1, viewRef?.current.zoom ?? view?.zoom ?? 1)
+    return [(e.clientX - rect.left) / zoom, (e.clientY - rect.top) / zoom, e.pressure || 0.5]
   }
 
   const handleInkDown = (e: React.PointerEvent<SVGSVGElement>, t: TextNode): void => {
@@ -701,12 +747,42 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
     activeTool === 'pan' ||
     cardsLocked
 
+  const initialView = viewRef?.current ?? view ?? { zoom: 1, panX: 0, panY: 0 }
+  const heavyCardCount =
+    (diagramNodes?.length ?? 0) +
+    (codeNodes?.length ?? 0) +
+    (videoNodes?.length ?? 0) +
+    (scene3dNodes?.length ?? 0) +
+    (graphNodes?.length ?? 0) +
+    (htmlNodes?.length ?? 0)
+  const shouldCullHeavyCards = Boolean(viewportBounds && heavyCardCount > 6)
+  const shouldMountHeavyCard = (
+    id: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number
+  ): boolean => {
+    if (!shouldCullHeavyCards || !viewportBounds) return true
+    if (
+      id === selectedId ||
+      Boolean(selectedIds?.includes(id)) ||
+      editingId === id ||
+      dragState?.id === id ||
+      resizeState?.id === id
+    ) {
+      return true
+    }
+    return isRectInViewport(x, y, w, h, viewportBounds)
+  }
+
   return (
     <div
+      ref={worldOverlayRef}
       className="canvas-dom-overlay"
       style={
         {
-          transform: `translate(${view.panX}px, ${view.panY}px) scale(${view.zoom})`,
+          transform: `translate3d(${initialView.panX}px, ${initialView.panY}px, 0) scale(${initialView.zoom})`,
           transformOrigin: '0 0',
           '--cards-layer-opacity': cardsOpacity
         } as React.CSSProperties
@@ -1318,7 +1394,7 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
                 {(t.ink ?? []).map((s) => (
                   <path
                     key={s.id}
-                    d={inkToPath(s.points, s.size)}
+                    d={getCachedInkPath(s.points, s.size, inkToPath)}
                     fill={s.color === 'ink' || s.color === 'accent' ? activeThemeAccent : s.color}
                   />
                 ))}
@@ -1515,10 +1591,12 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
 
         let renderedHtml = ''
         try {
-          renderedHtml = katex.renderToString(eq.latex, {
-            throwOnError: false,
-            displayMode: true
-          })
+          renderedHtml = getCachedKatexHtml(eq.latex, (expr) =>
+            katex.renderToString(expr, {
+              throwOnError: false,
+              displayMode: true
+            })
+          )
         } catch {
           renderedHtml = `<code>${eq.latex}</code>`
         }
@@ -1664,6 +1742,22 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
       {/* 3. React Flow Interactive Diagrams */}
       <Suspense fallback={null}>
       {cardsVisible && (diagramNodes ?? []).map((diag) => {
+        if (!shouldMountHeavyCard(diag.id, diag.x, diag.y, diag.w ?? 640, diag.h ?? 440)) {
+          return (
+            <div
+              key={diag.id}
+              id={diag.id}
+              style={{
+                position: 'absolute',
+                left: diag.x,
+                top: diag.y,
+                width: diag.w ?? 640,
+                height: diag.h ?? 440,
+                pointerEvents: 'none'
+              }}
+            />
+          )
+        }
         const isSelected = diag.id === selectedId || Boolean(selectedIds?.includes(diag.id))
         const isPointerDisabled = isInkPassThroughTool
         return (
@@ -1712,6 +1806,22 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
       {/* 4. Interactive Pinned Code Runner Cards */}
       <Suspense fallback={null}>
       {cardsVisible && (codeNodes ?? []).map((codeNode) => {
+        if (!shouldMountHeavyCard(codeNode.id, codeNode.x, codeNode.y, codeNode.w ?? 560, codeNode.h ?? 420)) {
+          return (
+            <div
+              key={codeNode.id}
+              id={codeNode.id}
+              style={{
+                position: 'absolute',
+                left: codeNode.x,
+                top: codeNode.y,
+                width: codeNode.w ?? 560,
+                height: codeNode.h ?? 420,
+                pointerEvents: 'none'
+              }}
+            />
+          )
+        }
         const isSelected = codeNode.id === selectedId || Boolean(selectedIds?.includes(codeNode.id))
         const isPointerDisabled = isInkPassThroughTool
         const incomingConns = (shapeNodes ?? []).filter(
@@ -1792,6 +1902,22 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
       {/* 5. In-Board Interactive YouTube Video Cards */}
       <Suspense fallback={null}>
       {cardsVisible && (videoNodes ?? []).map((videoNode) => {
+        if (!shouldMountHeavyCard(videoNode.id, videoNode.x, videoNode.y, videoNode.w ?? 480, videoNode.h ?? 360)) {
+          return (
+            <div
+              key={videoNode.id}
+              id={videoNode.id}
+              style={{
+                position: 'absolute',
+                left: videoNode.x,
+                top: videoNode.y,
+                width: videoNode.w ?? 480,
+                height: videoNode.h ?? 360,
+                pointerEvents: 'none'
+              }}
+            />
+          )
+        }
         const isSelected = videoNode.id === selectedId || Boolean(selectedIds?.includes(videoNode.id))
         const isPointerDisabled = isInkPassThroughTool
         return (
@@ -1985,6 +2111,22 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
       <Suspense fallback={null}>
         {cardsVisible &&
           (scene3dNodes ?? []).map((s3d) => {
+            if (!shouldMountHeavyCard(s3d.id, s3d.x, s3d.y, s3d.w ?? 480, s3d.h ?? 380)) {
+              return (
+                <div
+                  key={s3d.id}
+                  id={s3d.id}
+                  style={{
+                    position: 'absolute',
+                    left: s3d.x,
+                    top: s3d.y,
+                    width: s3d.w ?? 480,
+                    height: s3d.h ?? 380,
+                    pointerEvents: 'none'
+                  }}
+                />
+              )
+            }
             const isSelected = s3d.id === selectedId || Boolean(selectedIds?.includes(s3d.id))
             const isPointerDisabled = isInkPassThroughTool
             return (
@@ -2033,6 +2175,22 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
       <Suspense fallback={null}>
         {cardsVisible &&
           (graphNodes ?? []).map((gr) => {
+            if (!shouldMountHeavyCard(gr.id, gr.x, gr.y, gr.w ?? 520, gr.h ?? 380)) {
+              return (
+                <div
+                  key={gr.id}
+                  id={gr.id}
+                  style={{
+                    position: 'absolute',
+                    left: gr.x,
+                    top: gr.y,
+                    width: gr.w ?? 520,
+                    height: gr.h ?? 380,
+                    pointerEvents: 'none'
+                  }}
+                />
+              )
+            }
             const isSelected = gr.id === selectedId || Boolean(selectedIds?.includes(gr.id))
             const isPointerDisabled = isInkPassThroughTool
             return (
@@ -2072,6 +2230,69 @@ export const CanvasElements: React.FC<CanvasElementsProps> = memo(({
                 onStartConnect={onStartConnect}
                 onInsertToNotes={onInsertToNotes}
                 onContextMenu={(e) => onElementContextMenu?.(e, gr.id)}
+              />
+            )
+          })}
+      </Suspense>
+
+      {/* 9. Sandboxed Interactive HTML / 3D Widget / Infographic Cards */}
+      <Suspense fallback={null}>
+        {cardsVisible &&
+          (htmlNodes ?? []).map((hn) => {
+            if (!shouldMountHeavyCard(hn.id, hn.x, hn.y, hn.w ?? 560, hn.h ?? 420)) {
+              return (
+                <div
+                  key={hn.id}
+                  id={hn.id}
+                  style={{
+                    position: 'absolute',
+                    left: hn.x,
+                    top: hn.y,
+                    width: hn.w ?? 560,
+                    height: hn.h ?? 420,
+                    pointerEvents: 'none'
+                  }}
+                />
+              )
+            }
+            const isSelected = hn.id === selectedId || Boolean(selectedIds?.includes(hn.id))
+            const isPointerDisabled = isInkPassThroughTool
+            return (
+              <CanvasHtmlCard
+                key={hn.id}
+                node={hn}
+                isSelected={isSelected}
+                isResizing={resizeState?.id === hn.id}
+                isLightTheme={isLightTheme}
+                activeThemeAccent={activeThemeAccent}
+                disabledPointerEvents={isPointerDisabled}
+                onSelect={() => onSelect(hn.id)}
+                onUpdate={(patch, opts) => onUpdateHtml?.(hn.id, patch, opts)}
+                onDelete={() => onDeleteElement(hn.id)}
+                onDuplicate={() => onDuplicateElement(hn.id)}
+                onStartMove={(startX, startY) => {
+                  const isMulti = Boolean(
+                    selectedIds && selectedIds.includes(hn.id) && selectedIds.length > 1
+                  )
+                  if (isMulti && selectedIds) {
+                    onStartMoveSelection?.(selectedIds, startX, startY)
+                  } else {
+                    onSelect(hn.id)
+                    onPushHistory?.()
+                  }
+                  setDragState({
+                    id: hn.id,
+                    kind: 'html',
+                    startX,
+                    startY,
+                    initX: hn.x,
+                    initY: hn.y,
+                    isMulti
+                  })
+                }}
+                onStartResize={(e, dir) => handleResizeStart(e, hn.id, 'html', dir)}
+                onStartConnect={onStartConnect}
+                onContextMenu={(e) => onElementContextMenu?.(e, hn.id)}
               />
             )
           })}
