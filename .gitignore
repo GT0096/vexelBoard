@@ -51,7 +51,8 @@ Desktop.ini
 
 # AI / Local Tooling State
 graphify-out/
-.agents/
+.agents/*
+!.agents/skills/
 .claude/
 .cursor/
 

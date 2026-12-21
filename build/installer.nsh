@@ -237,8 +237,8 @@
     Pop $R0
   FunctionEnd
 
-  ; Detect installed AI desktop applications (Antigravity/Gemini, Claude, ChatGPT/OpenAI Codex)
-  ; and install all bundled Vexelboard skills globally into each detected app's skill directory.
+  ; Detect installed AI desktop applications (Antigravity/Gemini, Claude, ChatGPT/OpenAI Codex),
+  ; install all bundled Vexelboard skills globally, and register Vexelboard's MCP endpoint.
   Function vbInstallGlobalSkills
     Push $0
     Push $1
@@ -247,6 +247,13 @@
     Push $R2 ; APPDATA
     Push $R3 ; ProgramFiles
     Push $R4 ; detected flag
+    Push $R5 ; gemini detected
+    Push $R6 ; claude detected
+    Push $R7 ; openai detected
+
+    StrCpy $R5 "0"
+    StrCpy $R6 "0"
+    StrCpy $R7 "0"
 
     ${IfNot} ${FileExists} "$INSTDIR\resources\skills\*.*"
       DetailPrint "No bundled skills found under $INSTDIR\resources\skills; skipping global skill install."
@@ -276,6 +283,7 @@
       StrCpy $R4 "1"
     ${EndIf}
     ${If} $R4 == "1"
+      StrCpy $R5 "1"
       DetailPrint "Detected Antigravity / Gemini — installing global Vexelboard skills..."
       Push "$R0\.gemini\config\skills"
       Call vbCopyBundledSkillsToDir
@@ -303,6 +311,7 @@
       ${EndIf}
     ${EndIf}
     ${If} $R4 == "1"
+      StrCpy $R6 "1"
       DetailPrint "Detected Claude — installing global Vexelboard skills..."
       Push "$R0\.claude\skills"
       Call vbCopyBundledSkillsToDir
@@ -328,6 +337,7 @@
       ${EndIf}
     ${EndIf}
     ${If} $R4 == "1"
+      StrCpy $R7 "1"
       DetailPrint "Detected ChatGPT / OpenAI Codex — installing global Vexelboard skills..."
       Push "$R0\.codex\skills"
       Call vbCopyBundledSkillsToDir
@@ -339,7 +349,21 @@
       ${EndIf}
     ${EndIf}
 
+    ; Auto-register Vexelboard MCP server for detected AI desktop applications
+    ${If} $R5 == "1"
+    ${OrIf} $R6 == "1"
+    ${OrIf} $R7 == "1"
+      InitPluginsDir
+      File "/oname=$PLUGINSDIR\configure-mcp.ps1" "${BUILD_RESOURCES_DIR}\win\configure-mcp.ps1"
+      DetailPrint "Registering Vexelboard MCP server for detected AI applications..."
+      nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\configure-mcp.ps1" -Action install -HomeDir "$R0" -AppDataDir "$R2" -Gemini $R5 -Claude $R6 -OpenAI $R7'
+      Pop $0
+    ${EndIf}
+
     install_global_done:
+    Pop $R7
+    Pop $R6
+    Pop $R5
     Pop $R4
     Pop $R3
     Pop $R2
@@ -512,16 +536,19 @@
       ${EndIf}
     ${EndIf}
 
-    ; Clean up globally installed Vexelboard skills only on true uninstall (not in-place update)
+    ; Clean up globally installed Vexelboard skills and MCP entries only on true uninstall (not in-place update)
     ${IfNot} ${isUpdated}
+      Push $0
       Push $R0
       Push $R1
       Push $R2
+      Push $R3
 
       ReadEnvStr $R0 "USERPROFILE"
       ${If} $R0 == ""
         StrCpy $R0 "$PROFILE"
       ${EndIf}
+      ReadEnvStr $R3 "APPDATA"
 
       ${If} $R0 != ""
         ${If} ${FileExists} "$INSTDIR\resources\skills\*.*"
@@ -549,11 +576,19 @@
         Push "$R0"
         Push "vexelboard-knowledge"
         Call un.vbRemoveSkillFromAllTargets
+
+        ; Remove only Vexelboard's MCP server entry from AI desktop app configs
+        InitPluginsDir
+        File "/oname=$PLUGINSDIR\configure-mcp.ps1" "${BUILD_RESOURCES_DIR}\win\configure-mcp.ps1"
+        nsExec::Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\configure-mcp.ps1" -Action uninstall -HomeDir "$R0" -AppDataDir "$R3"'
+        Pop $0
       ${EndIf}
 
+      Pop $R3
       Pop $R2
       Pop $R1
       Pop $R0
+      Pop $0
     ${EndIf}
   !macroend
 !endif

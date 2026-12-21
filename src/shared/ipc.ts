@@ -654,6 +654,8 @@ export interface DetectedExternalAiApp {
   detectedBy: string[]
   targetDirs: string[]
   installedSkills: string[]
+  mcpConfigPaths: string[]
+  mcpRegistered: boolean
 }
 
 export interface GlobalSkillSyncResult {
@@ -661,6 +663,7 @@ export interface GlobalSkillSyncResult {
   bundledSkills: string[]
   apps: DetectedExternalAiApp[]
   syncedTargets: Array<{ appId: ExternalAiAppId; targetDir: string; skills: string[] }>
+  mcpUpdatedFiles: string[]
   errors: string[]
 }
 
