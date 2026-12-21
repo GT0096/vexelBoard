@@ -5,10 +5,16 @@ import type { SaveSkillInput, SkillDetail, SkillSourceKind, SkillSummary } from 
 
 let configuredUserDataDir = ''
 let configuredWorkspaceDir = process.cwd()
+let configuredBundledSkillsDir = ''
 
-export function configureSkillPaths(opts: { userDataDir?: string; workspaceDir?: string }): void {
+export function configureSkillPaths(opts: {
+  userDataDir?: string
+  workspaceDir?: string
+  bundledSkillsDir?: string
+}): void {
   if (opts.userDataDir) configuredUserDataDir = opts.userDataDir
   if (opts.workspaceDir) configuredWorkspaceDir = opts.workspaceDir
+  if (opts.bundledSkillsDir) configuredBundledSkillsDir = opts.bundledSkillsDir
 }
 
 function getWorkspaceRoot(): string {
@@ -21,7 +27,13 @@ function getCustomSkillsRoot(): string | null {
 
 function getAntigravitySkillsRoots(): string[] {
   const home = homedir()
-  return [join(home, '.gemini', 'config', 'skills'), join(home, '.agents', 'skills')]
+  return [
+    join(home, '.gemini', 'config', 'skills'),
+    join(home, '.gemini', 'skills'),
+    join(home, '.agents', 'skills'),
+    join(home, '.claude', 'skills'),
+    join(home, '.codex', 'skills')
+  ]
 }
 
 function getAntigravityPluginRoots(): string[] {
@@ -263,6 +275,10 @@ function collectAllSkillRecords(): InternalSkillRecord[] {
 
   // 1. Workspace .agents/skills (highest precedence, shared directly with Antigravity)
   addRecords(scanSkillsDirectory(join(getWorkspaceRoot(), '.agents', 'skills'), 'workspace', true))
+  // 1b. Packaged app bundled companion skills (available even when launched outside repo)
+  if (configuredBundledSkillsDir) {
+    addRecords(scanSkillsDirectory(configuredBundledSkillsDir, 'builtin', false))
+  }
   // 2. Vexelboard userData/skills
   addRecords(scanSkillsDirectory(getCustomSkillsRoot(), 'custom', true))
   // 3. Antigravity global user skills (~/.gemini/config/skills & ~/.agents/skills)

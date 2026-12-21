@@ -24,6 +24,8 @@ const glassAPI: GlassAPI = {
   deleteSkill: (idOrName) => ipcRenderer.invoke('skills:delete', idOrName),
   exportSkillToAntigravity: (idOrName, target) =>
     ipcRenderer.invoke('skills:exportAntigravity', idOrName, target),
+  detectGlobalSkillApps: () => ipcRenderer.invoke('skills:detectGlobalApps'),
+  syncGlobalSkills: (appIds) => ipcRenderer.invoke('skills:syncGlobal', appIds),
   getCompanionStatus: () => ipcRenderer.invoke('companion:status'),
   syncCompanionSnapshot: (snapshot) => ipcRenderer.send('companion:syncSnapshot', snapshot),
   onCompanionMutations: (callback) => {

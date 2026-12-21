@@ -30,6 +30,11 @@ asarUnpack:
   - node_modules/onnxruntime-node/**
   - node_modules/onnxruntime-common/**
   - node_modules/onnxruntime-web/**
+extraResources:
+  - from: .agents/skills
+    to: skills
+    filter:
+      - '**/*'
 win:
   executableName: Vexelboard
   icon: build/icon.ico

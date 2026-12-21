@@ -8,6 +8,7 @@ SOURCE_APP="$SCRIPT_DIR/Vexelboard.app"
 APP_NAME="Vexelboard"
 SYSTEM_APP="/Applications/${APP_NAME}.app"
 USER_APP="$HOME/Applications/${APP_NAME}.app"
+INSTALLED_SKILL_APPS_SUMMARY=""
 
 if [[ ! -d "$SOURCE_APP" ]]; then
   osascript -e 'display dialog "Could not locate Vexelboard.app next to this setup script. Please run it directly from the mounted Vexelboard DMG." buttons {"OK"} default button "OK" with icon stop with title "Vexelboard Setup"'
@@ -55,6 +56,115 @@ quit_running_app() {
   fi
 }
 
+copy_bundled_skills_to_dir() {
+  local skills_src="$1"
+  local target_dir="$2"
+  [[ -d "$skills_src" ]] || return 0
+  mkdir -p "$target_dir"
+  local skill_dir
+  for skill_dir in "$skills_src"/*; do
+    if [[ -d "$skill_dir" && -f "$skill_dir/SKILL.md" ]]; then
+      local skill_name
+      skill_name="$(basename "$skill_dir")"
+      rm -rf "$target_dir/$skill_name"
+      ditto "$skill_dir" "$target_dir/$skill_name"
+    fi
+  done
+}
+
+install_global_skills() {
+  local app_path="$1"
+  local skills_src="$app_path/Contents/Resources/skills"
+  local installed_apps=()
+  INSTALLED_SKILL_APPS_SUMMARY=""
+
+  [[ -d "$skills_src" ]] || return 0
+
+  # 1. Google Antigravity / Gemini
+  if [[ -d "$HOME/.gemini" || -d "/Applications/Antigravity.app" || -d "$HOME/Applications/Antigravity.app" || -d "$HOME/Library/Application Support/Antigravity" ]]; then
+    copy_bundled_skills_to_dir "$skills_src" "$HOME/.gemini/config/skills"
+    if [[ -d "$HOME/.gemini/skills" ]]; then
+      copy_bundled_skills_to_dir "$skills_src" "$HOME/.gemini/skills"
+    fi
+    installed_apps+=("Antigravity (Gemini)")
+  fi
+
+  # 2. Anthropic Claude Desktop / Claude Code
+  if [[ -d "$HOME/.claude" || -d "/Applications/Claude.app" || -d "$HOME/Applications/Claude.app" || -d "$HOME/Library/Application Support/Claude" ]]; then
+    copy_bundled_skills_to_dir "$skills_src" "$HOME/.claude/skills"
+    installed_apps+=("Claude")
+  fi
+
+  # 3. OpenAI ChatGPT / Codex Desktop
+  if [[ -d "$HOME/.codex" || -d "$HOME/.openai" || -d "$HOME/.chatgpt" || -d "/Applications/ChatGPT.app" || -d "$HOME/Applications/ChatGPT.app" || -d "/Applications/Codex.app" || -d "$HOME/Applications/Codex.app" || -d "$HOME/Library/Application Support/com.openai.chat" || -d "$HOME/Library/Application Support/ChatGPT" || -d "$HOME/Library/Application Support/Codex" ]]; then
+    copy_bundled_skills_to_dir "$skills_src" "$HOME/.codex/skills"
+    copy_bundled_skills_to_dir "$skills_src" "$HOME/.agents/skills"
+    if [[ -d "$HOME/.chatgpt" ]]; then
+      copy_bundled_skills_to_dir "$skills_src" "$HOME/.chatgpt/skills"
+    fi
+    installed_apps+=("ChatGPT / OpenAI Codex")
+  fi
+
+  if [[ ${#installed_apps[@]} -gt 0 ]]; then
+    local joined=""
+    local app_label
+    for app_label in "${installed_apps[@]}"; do
+      if [[ -z "$joined" ]]; then
+        joined="$app_label"
+      else
+        joined="$joined, $app_label"
+      fi
+    done
+    INSTALLED_SKILL_APPS_SUMMARY="$joined"
+  fi
+}
+
+uninstall_global_skills() {
+  local app_path="$1"
+  local skills_src="$app_path/Contents/Resources/skills"
+  local skill_names=("vexelboard-canvas" "vexelboard-knowledge")
+
+  if [[ -d "$skills_src" ]]; then
+    local skill_dir
+    for skill_dir in "$skills_src"/*; do
+      if [[ -d "$skill_dir" && -f "$skill_dir/SKILL.md" ]]; then
+        local skill_name
+        skill_name="$(basename "$skill_dir")"
+        local already="0"
+        local existing
+        for existing in "${skill_names[@]}"; do
+          if [[ "$existing" == "$skill_name" ]]; then
+            already="1"
+            break
+          fi
+        done
+        if [[ "$already" == "0" ]]; then
+          skill_names+=("$skill_name")
+        fi
+      fi
+    done
+  fi
+
+  local targets=(
+    "$HOME/.gemini/config/skills"
+    "$HOME/.gemini/skills"
+    "$HOME/.claude/skills"
+    "$HOME/.codex/skills"
+    "$HOME/.agents/skills"
+    "$HOME/.chatgpt/skills"
+  )
+
+  local target
+  local name
+  for target in "${targets[@]}"; do
+    for name in "${skill_names[@]}"; do
+      if [[ -d "$target/$name" ]]; then
+        rm -rf "$target/$name"
+      fi
+    done
+  done
+}
+
 run_install_or_update() {
   local dest="$1"
   local dest_dir
@@ -71,8 +181,18 @@ run_install_or_update() {
     osascript -e "do shell script \"rm -rf $(printf '%q' "$dest") && ditto $(printf '%q' "$SOURCE_APP") $(printf '%q' "$dest") && xattr -cr $(printf '%q' "$dest") && (codesign --verify --deep --strict $(printf '%q' "$dest") || codesign --force --deep --sign - $(printf '%q' "$dest")) || true\" with administrator privileges"
   fi
 
+  # Install global skills in user context (never elevated) so $HOME and ownership match the user
+  install_global_skills "$dest"
+
+  local skills_note=""
+  if [[ -n "$INSTALLED_SKILL_APPS_SUMMARY" ]]; then
+    skills_note=" Global Vexelboard skills were installed for: ${INSTALLED_SKILL_APPS_SUMMARY}."
+  else
+    skills_note=" No supported AI desktop apps (Antigravity/Gemini, Claude, ChatGPT/Codex) were detected yet; Vexelboard will auto-sync global skills on launch once installed."
+  fi
+
   local launch_choice
-  launch_choice="$(osascript -e "button returned of (display dialog \"Vexelboard v${NEW_VERSION} has been installed to ${dest}. Your existing boards, chats, and Knowledge Studio data are preserved.\" buttons {\"Done\", \"Open Vexelboard\"} default button \"Open Vexelboard\" with icon note with title \"Vexelboard Setup\")")" || launch_choice="Done"
+  launch_choice="$(osascript -e "button returned of (display dialog \"Vexelboard v${NEW_VERSION} has been installed to ${dest}. Your existing boards, chats, and Knowledge Studio data are preserved.${skills_note}\" buttons {\"Done\", \"Open Vexelboard\"} default button \"Open Vexelboard\" with icon note with title \"Vexelboard Setup\")")" || launch_choice="Done"
 
   if [[ "$launch_choice" == "Open Vexelboard" ]]; then
     open "$dest"
@@ -92,6 +212,9 @@ run_uninstall() {
   fi
 
   quit_running_app
+
+  # Remove only Vexelboard global skills before deleting the .app bundle (runs as normal user)
+  uninstall_global_skills "$dest"
 
   if [[ -w "$dest_dir" ]] && [[ -w "$dest" ]]; then
     rm -rf "$dest"

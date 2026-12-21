@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import type {
   CompanionBridgeStatus,
+  DetectedExternalAiApp,
   SkillDetail,
   SkillSourceKind,
   SkillSummary
@@ -70,6 +71,8 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
   const [sourceFilter, setSourceFilter] = useState<SourceFilter>('all')
   const [previewSkill, setPreviewSkill] = useState<SkillDetail | null>(null)
   const [bridgeStatus, setBridgeStatus] = useState<CompanionBridgeStatus | null>(null)
+  const [detectedApps, setDetectedApps] = useState<DetectedExternalAiApp[]>([])
+  const [syncingGlobal, setSyncingGlobal] = useState(false)
   const [copiedMcp, setCopiedMcp] = useState(false)
 
   // Authoring state
@@ -86,12 +89,14 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
     if (!api) return
     setLoading(true)
     try {
-      const [sk, st] = await Promise.all([
+      const [sk, st, apps] = await Promise.all([
         api.listSkills?.() ?? Promise.resolve([]),
-        api.getCompanionStatus?.() ?? Promise.resolve(null)
+        api.getCompanionStatus?.() ?? Promise.resolve(null),
+        api.detectGlobalSkillApps?.() ?? Promise.resolve([])
       ])
       setSkills(Array.isArray(sk) ? sk : [])
       setBridgeStatus(st)
+      setDetectedApps(Array.isArray(apps) ? apps : [])
     } finally {
       setLoading(false)
     }
@@ -216,6 +221,39 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
     }
   }
 
+  const handleSyncGlobalSkills = async (): Promise<void> => {
+    if (!api?.syncGlobalSkills) return
+    setSyncingGlobal(true)
+    try {
+      const res = await api.syncGlobalSkills()
+      setDetectedApps(res.apps)
+      if (!res.ok && res.errors.length > 0) {
+        onToast?.('error', res.errors[0])
+      } else if (res.syncedTargets.length === 0) {
+        onToast?.(
+          'info',
+          'No supported AI desktop apps (Antigravity/Gemini, Claude, ChatGPT/Codex) detected.'
+        )
+      } else {
+        const appNames = Array.from(
+          new Set(
+            res.syncedTargets.map((t) => {
+              const found = res.apps.find((a) => a.id === t.appId)
+              return found?.label || t.appId
+            })
+          )
+        )
+        onToast?.(
+          'success',
+          `Synced ${res.bundledSkills.length} skill(s) globally to ${appNames.join(', ')}`
+        )
+      }
+      void refreshData()
+    } finally {
+      setSyncingGlobal(false)
+    }
+  }
+
   const mcpSnippet = JSON.stringify(
     {
       mcpServers: {
@@ -241,7 +279,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
         <header className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <Sparkles size={18} />
-            <h2 id="skills-modal-title">AI Skills &amp; Antigravity Companion</h2>
+            <h2 id="skills-modal-title">AI Skills &amp; Desktop Companion</h2>
           </div>
           <button
             type="button"
@@ -279,7 +317,7 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
             onClick={() => setTab('bridge')}
           >
             <FileCode2 size={13} />
-            <span>Antigravity Bridge &amp; MCP</span>
+            <span>AI Apps &amp; MCP Bridge</span>
             <span
               className={`vx-bridge-dot ${bridgeStatus?.running ? 'online' : 'offline'}`}
             />
@@ -478,6 +516,69 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
             <div className="vx-bridge-panel">
               <div className="card">
                 <div className="card-title">
+                  <h3>Global Skills for AI Desktop Apps</h3>
+                  <button
+                    type="button"
+                    className="btn primary"
+                    onClick={() => void handleSyncGlobalSkills()}
+                    disabled={syncingGlobal || !api?.syncGlobalSkills}
+                  >
+                    {syncingGlobal ? (
+                      <Loader2 size={13} className="spin" />
+                    ) : (
+                      <RefreshCw size={13} />
+                    )}
+                    {syncingGlobal ? 'Syncing...' : 'Sync Global Skills'}
+                  </button>
+                </div>
+                <p className="hint">
+                  Vexelboard automatically detects installed desktop AI apps during installation
+                  and launch, and installs its companion skills globally into their skill folders.
+                </p>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 8 }}>
+                  {detectedApps.length === 0 ? (
+                    <div className="hint">Scanning for installed AI desktop applications...</div>
+                  ) : (
+                    detectedApps.map((app) => (
+                      <div
+                        key={app.id}
+                        style={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 4,
+                          padding: '8px 10px',
+                          borderRadius: 8,
+                          border: '1px solid rgba(15, 23, 42, 0.12)',
+                          background: 'rgba(255, 255, 255, 0.45)'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8
+                          }}
+                        >
+                          <strong>{app.label}</strong>
+                          <span className={`status-pill ${app.detected ? 'ok' : 'off'}`}>
+                            <span className={`dot ${app.detected ? 'ok' : 'off'}`} />
+                            {app.detected
+                              ? `Detected · ${app.installedSkills.length} synced`
+                              : 'Not detected'}
+                          </span>
+                        </div>
+                        <div className="hint" style={{ margin: 0, wordBreak: 'break-all' }}>
+                          Target: {app.targetDirs.map((d) => <code key={d} style={{ marginRight: 6 }}>{d}</code>)}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+
+              <div className="card">
+                <div className="card-title">
                   <h3>Live Companion &amp; MCP Server</h3>
                   <span
                     className={`status-pill ${bridgeStatus?.running ? 'ok' : 'off'}`}
@@ -487,10 +588,10 @@ export const SkillsModal: React.FC<SkillsModalProps> = ({
                   </span>
                 </div>
                 <p className="hint">
-                  While Vexelboard is open, Antigravity can automatically inspect the board, query
-                  Knowledge Studio, and draw notes/diagrams/equations/code using the bundled{' '}
-                  <code>vexelboard-canvas</code> and <code>vexelboard-knowledge</code> workspace
-                  skills or Streamable HTTP MCP.
+                  While Vexelboard is open, Antigravity (Gemini), Claude, and OpenAI (ChatGPT /
+                  Codex) can automatically inspect the board, query Knowledge Studio, and draw
+                  notes/diagrams/equations/code using the bundled <code>vexelboard-canvas</code> and{' '}
+                  <code>vexelboard-knowledge</code> skills or Streamable HTTP MCP.
                 </p>
                 <div className="vx-bridge-urls">
                   <div>

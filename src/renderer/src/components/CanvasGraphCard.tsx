@@ -65,11 +65,14 @@ export const InteractiveGraphViewport: React.FC<InteractiveGraphViewportProps> =
   const chartType = resolveGraphChartType(spec)
   const is3D = is3DGraphChartType(chartType)
 
-  const resolvedW = width !== undefined ? Math.max(120, Math.round(width)) : boxSize.w
-  const resolvedH = height !== undefined ? Math.max(100, Math.round(height)) : boxSize.h
-
   useEffect(() => {
-    if (width !== undefined && height !== undefined) return undefined
+    if (width !== undefined && height !== undefined) {
+      setBoxSize({
+        w: Math.max(120, Math.round(width)),
+        h: Math.max(100, Math.round(height))
+      })
+      return undefined
+    }
     const el = wrapRef.current
     if (!el) return undefined
     const updateSize = (): void => {
@@ -82,16 +85,13 @@ export const InteractiveGraphViewport: React.FC<InteractiveGraphViewportProps> =
         })
       }
     }
-    const rafId = requestAnimationFrame(updateSize)
+    updateSize()
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(updateSize)
       ro.observe(el)
-      return () => {
-        cancelAnimationFrame(rafId)
-        ro.disconnect()
-      }
+      return () => ro.disconnect()
     }
-    return () => cancelAnimationFrame(rafId)
+    return undefined
   }, [width, height, is3D])
 
   // 3D Camera state (remembered during interactive orbit & pan)
@@ -128,8 +128,8 @@ export const InteractiveGraphViewport: React.FC<InteractiveGraphViewportProps> =
   }, [spec, zoomBounds])
 
   const preview = useMemo(
-    () => buildGraphPreviewModel(effectiveSpec, Math.max(220, resolvedW), Math.max(150, resolvedH)),
-    [effectiveSpec, resolvedW, resolvedH]
+    () => buildGraphPreviewModel(effectiveSpec, Math.max(220, boxSize.w), Math.max(150, boxSize.h)),
+    [effectiveSpec, boxSize.w, boxSize.h]
   )
 
   const canZoomPan2D =
@@ -224,8 +224,8 @@ export const InteractiveGraphViewport: React.FC<InteractiveGraphViewportProps> =
         </div>
         <Scene3DViewportCanvas
           spec={scene3dSpec}
-          width={Math.max(180, resolvedW)}
-          height={Math.max(130, resolvedH)}
+          width={Math.max(180, boxSize.w)}
+          height={Math.max(130, boxSize.h)}
           isLightTheme={isLightTheme}
           playing
           autoRotate={autoRotate3d}
