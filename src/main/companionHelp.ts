@@ -8,7 +8,7 @@
 
 export const COMPANION_INSTRUCTIONS = [
   'Vexelboard companion: you can draw on the user\'s LIVE whiteboard through the vexelboard_* MCP tools (or `node .agents/skills/vexelboard-canvas/scripts/vexel.mjs <cmd>`).',
-  'Do NOT read, grep, or edit the Vexelboard app source (src/**) to place or change board content: payload shapes are documented in the tool schemas and in `vexelboard_help` (topics: graph, diagram, scene, 3d, code, pipeline, connect, other, all).',
+  'Do NOT read, grep, or edit the Vexelboard app source (src/**) to place or change board content: payload shapes are documented in the tool schemas and in `vexelboard_help` (topics: graph, diagram, scene, 3d, html, code, pipeline, connect, other, all).',
   'Workflow: (1) vexelboard_inspect_board returns all notes, diagrams, SpatialScene vectorGroups, code cards, graphs, 3D scenes, equations, connectors, shapes, and boardBounds with exact {x,y,w,h} and IDs, (2) create cards/diagrams with explicit x/y/w/h/id for structured sequential layouts or omit x/y to auto-place in empty space, (3) use vexelboard_move_elements to reposition/resize cards or whole vectorGroups, (4) use vexelboard_capture_board (mode: board | viewport | region) to visually inspect and verify layout, (5) if a call returns an error, fix the payload using the error text or `vexelboard_help`.',
   'Use deterministic `id`s when wiring cards (Code -> Code -> Graph/3D) with vexelboard_connect_elements. Use `replaceElementIds` to swap a rough sketch for a clean result.'
 ].join('\n')
@@ -47,6 +47,10 @@ presets: car optics_bench mechanics_rig chemistry_setup electromagnetism surface
 element types: box sphere cylinder cone torus wheel spring lens prism flask plane arrow3d curve3d surface3d(expr:"sin(x)*cos(y)",xRange,zRange) mesh label3d
 common element keys: id type color position:[x,y,z] size/radius/from:[..]/to:[..] anim:{pulseFlow:true}`
 
+const HTML = `HTML WIDGET  (vexelboard_create_html_card | vexel.mjs add-html)
+{ id?, cardId?(update existing), title?, html(self-contained HTML/CSS/JS/SVG/Canvas2D/WebGL), kind?("3d"|"infographic"|"simulation"|"dashboard"), color?, frameless?, x?, y?, width?(default 560), height?(default 420), replaceElementIds? }
+Renders inside a sandboxed iframe (sandbox="allow-scripts", no allow-same-origin). Prefer zero-dependency offline HTML/JS/Canvas/SVG with ResizeObserver and interactive sliders/knobs/orbit controls.`
+
 const CODE = `CODE CARD  (vexelboard_add_code_card | vexel.mjs add-code)
 { id?, cardId?(patch existing), title, language(python|javascript|typescript|cpp|c|java|go|rust|r|ruby|php|csharp|powershell|bash|lua|perl), code, tabs?, pipelineMode?, x?, y?, w?, h? }
 Python auto-emits JSON from returned dicts, top-level x=[..]/y=[..], or a trailing expression.`
@@ -73,6 +77,7 @@ export const HELP_TOPICS: Record<string, string> = {
   diagram: DIAGRAM,
   scene: SCENE,
   '3d': THREE_D,
+  html: HTML,
   code: CODE,
   pipeline: PIPELINE,
   connect: CONNECT,
@@ -95,6 +100,10 @@ export function getCompanionHelp(topic?: string): { ok: boolean; topic: string; 
     spatial: 'scene',
     '3d_scene': '3d',
     three: '3d',
+    widget: 'html',
+    infographic: 'html',
+    html_card: 'html',
+    interactive: 'html',
     pipelines: 'pipeline',
     connector: 'connect',
     note: 'other',

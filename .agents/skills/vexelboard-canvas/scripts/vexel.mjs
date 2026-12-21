@@ -516,6 +516,60 @@ async function main() {
       })
       break
     }
+    case 'add-html': {
+      const payload = flags.json ? readJsonArg(flags.json) : {}
+      const html =
+        typeof flags.file === 'string' && flags.file
+          ? readFileSync(flags.file, 'utf8')
+          : typeof flags.html === 'string'
+            ? flags.html
+            : typeof payload.html === 'string'
+              ? payload.html
+              : ''
+      if (!html.trim()) {
+        throw new Error(
+          'Usage: add-html (--file <path.html> | --html "<...>" | --json \'{"html":"..."}\') [--title "..."] [--kind 3d|infographic] [--id html-1] [--card-id html-1] [--frameless] [--color "#..."] [--x N --y N --width N --height N] [--replace-ids a,b]'
+        )
+      }
+      const id = flags.id || payload.id
+      const cardId = flags['card-id'] || flags.cardId || payload.cardId
+      const replaceElementIds = parseIdsFlag(flags['replace-ids'])
+      result = await request(baseUrl, '/api/board/mutate', {
+        method: 'POST',
+        body: JSON.stringify({
+          replaceElementIds,
+          mutations: [
+            {
+              type: 'add_html_card',
+              ...(id ? { id: String(id) } : {}),
+              ...(cardId ? { cardId: String(cardId) } : {}),
+              title: flags.title ?? payload.title ?? 'Interactive HTML',
+              html,
+              ...(flags.kind || payload.kind ? { kind: String(flags.kind || payload.kind) } : {}),
+              ...(flags.color || payload.color
+                ? { color: String(flags.color || payload.color) }
+                : {}),
+              ...(flags.frameless === 'true' || payload.frameless === true
+                ? { frameless: true }
+                : {}),
+              ...((parseNumberFlag(flags.x) ?? payload.x) !== undefined
+                ? { x: parseNumberFlag(flags.x) ?? payload.x }
+                : {}),
+              ...((parseNumberFlag(flags.y) ?? payload.y) !== undefined
+                ? { y: parseNumberFlag(flags.y) ?? payload.y }
+                : {}),
+              ...((parseNumberFlag(flags.width) ?? parseNumberFlag(flags.w) ?? payload.width) !== undefined
+                ? { width: parseNumberFlag(flags.width) ?? parseNumberFlag(flags.w) ?? payload.width }
+                : {}),
+              ...((parseNumberFlag(flags.height) ?? parseNumberFlag(flags.h) ?? payload.height) !== undefined
+                ? { height: parseNumberFlag(flags.height) ?? parseNumberFlag(flags.h) ?? payload.height }
+                : {})
+            }
+          ]
+        })
+      })
+      break
+    }
     case 'connect': {
       const fromId = flags.from || flags.source || positional[0]
       const toId = flags.to || flags.target || positional[1]
@@ -540,7 +594,7 @@ async function main() {
     }
     default:
       throw new Error(
-        `Unknown command "${command}". Supported: status, board, capture-selection, capture-board, capture-viewport, projects, skills, search-knowledge, move-elements, delete-elements, add-note, add-equation, add-code, add-graph, add-pipeline, add-diagram, add-scene, add-3d, connect`
+        `Unknown command "${command}". Supported: status, board, capture-selection, capture-board, capture-viewport, projects, skills, search-knowledge, move-elements, delete-elements, add-note, add-equation, add-code, add-graph, add-pipeline, add-diagram, add-scene, add-3d, add-html, connect`
       )
   }
 

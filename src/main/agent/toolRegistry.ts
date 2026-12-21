@@ -634,6 +634,45 @@ export function createAgentTools(deps: AgentToolDeps = {}): AgentToolDefinition[
       }
     }),
     defineAgentTool({
+      name: 'create_html_card',
+      description:
+        'Render ANY self-contained interactive HTML/CSS/JS/SVG/Canvas2D/WebGL widget directly inside the Vexelboard canvas (sandboxed iframe `sandbox="allow-scripts"`). Use for interactive 3D diagrams with custom knobs/sliders, simulations, infographics, anatomy/circuit/finance explainers, or custom visualizations. Pass `cardId` to update an existing HTML card in place.',
+      argHint: '{"title":"Interactive Wave 3D","kind":"3d","width":680,"height":500,"html":"<!doctype html>..."}',
+      inputSchema: z.object({
+        id: z.string().optional(),
+        cardId: z.string().optional(),
+        title: z.string().optional(),
+        html: z.string().min(1),
+        kind: z.string().optional(),
+        color: z.string().optional(),
+        frameless: z.boolean().optional(),
+        x: z.number().optional(),
+        y: z.number().optional(),
+        width: z.number().optional(),
+        height: z.number().optional()
+      }),
+      execute: async (args, ctx) => {
+        ctx.pushMutation({
+          type: 'add_html_card',
+          id: args.id,
+          cardId: args.cardId,
+          title: args.title,
+          html: args.html,
+          kind: args.kind,
+          color: args.color,
+          frameless: args.frameless,
+          x: args.x,
+          y: args.y,
+          width: args.width,
+          height: args.height
+        })
+        return {
+          ok: true,
+          summary: `Queued interactive HTML card "${args.title || args.cardId || 'Interactive HTML'}".`
+        }
+      }
+    }),
+    defineAgentTool({
       name: 'create_or_patch_code',
       description:
         'Create a runnable Code Card (or patch an existing one when `cardId` is supplied). Python Code Cards automatically capture returned dicts, assigned plot dicts, or `x = [...]; y = [...]` variables, and downstream cards automatically receive upstream data via `def transform(data):` or `INPUT`. Pass deterministic `id` to wire Code Cards to other Code Cards, `create_or_update_graph`, or `create_3d_scene` with `connect_board_elements`.',

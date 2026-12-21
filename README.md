@@ -9,31 +9,46 @@
 </p>
 
 <p align="center">
+  <a href="https://gt0096.github.io/vexelBoard/"><img src="https://img.shields.io/badge/Website_%26_Docs-Live_Guide-FFE566?style=for-the-badge&labelColor=111111" alt="Website and Docs" /></a>
   <a href="https://github.com/GT0096/vexelBoard/releases/latest"><img src="https://img.shields.io/github/v/release/GT0096/vexelBoard?label=Download%20Latest&style=for-the-badge&color=FF5E5B&labelColor=111111" alt="Download Latest Release" /></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-FFE566?style=for-the-badge&labelColor=111111" alt="Apache 2.0 License" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache_2.0-7BF1A8?style=for-the-badge&labelColor=111111" alt="Apache 2.0 License" /></a>
   <img src="https://img.shields.io/badge/Electron-44-67E8F9?style=for-the-badge&labelColor=111111" alt="Electron 44" />
-  <img src="https://img.shields.io/badge/React-19-7BF1A8?style=for-the-badge&labelColor=111111" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-5-C4B5FD?style=for-the-badge&labelColor=111111" alt="TypeScript 5" />
+  <img src="https://img.shields.io/badge/React-19-C4B5FD?style=for-the-badge&labelColor=111111" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5-FFBE55?style=for-the-badge&labelColor=111111" alt="TypeScript 5" />
 </p>
 
 **Vexelboard** is a local-first, AI-powered desktop whiteboard and study studio built with **Electron**, **React**, **TypeScript**, and **Vite** in a bold **Neo-Brutalist** interface.
 
-It brings together an infinite multi-layer drawing canvas, background-adaptive color palettes, **SpatialScene** vector illustrations, interactive **React Flow** and ELK-laid-out diagrams, a **347+ SVG shape library**, Markdown/KaTeX/Mermaid note cards, **16-type 2D/3D Graph Cards**, canvas-immersed **3D Scenes**, an embedded **16-language Code Studio** with live **Visual Code Pipelines**, playable YouTube study cards, a local **Knowledge Studio** (SQLite + `sqlite-vec` hybrid RAG), multi-provider AI agents, and a local **MCP Companion Server** (`http://127.0.0.1:45789/mcp`) for **Antigravity** and **Claude**.
+It brings together a **60–120fps GPU-composited infinite multi-layer canvas**, background-adaptive color palettes, **SpatialScene** vector illustrations, interactive **React Flow** and ELK-laid-out diagrams, a **347+ SVG shape library**, Markdown/KaTeX/Mermaid note cards, **16-type 2D/3D Graph Cards**, canvas-immersed **3D Scenes**, an **in-canvas sandboxed HTML renderer** (for interactive 3D diagrams, custom knobs & infographics), an embedded **16-language Code Studio** with live **Visual Code Pipelines**, playable YouTube study cards, a local **Knowledge Studio** (SQLite + `sqlite-vec` hybrid RAG), multi-provider AI agents, and a local **MCP Companion Server** (`http://127.0.0.1:45789/mcp`) with **automatic global skill & MCP installation** for **Antigravity (Gemini)**, **Claude (Desktop & Code)**, and **OpenAI (ChatGPT / Codex)**.
 
-**Jump to:** [Features](#features) · [Architecture](#architecture) · [User Guide](#user-guide--how-to-use-vexelboard) · [Keyboard Shortcuts](#keyboard-shortcuts) · [Development & Tests](#installation-development--testing) · [Building Installers](#building-desktop-executables--installers) · [Extended Wiki Guide](wiki/User-Guide.md)
+**Jump to:** [Direct Downloads](#direct-downloads) · [Features](#features) · [Architecture](#architecture) · [User Guide](#user-guide--how-to-use-vexelboard) · [Keyboard Shortcuts](#keyboard-shortcuts) · [Development & Tests](#installation-development--testing) · [Building Installers](#building-desktop-executables--installers) · [Interactive Web Docs](https://gt0096.github.io/vexelBoard/#docs) · [Wiki Guide](wiki/User-Guide.md)
+
+---
+
+## Direct Downloads
+
+| Platform | Architecture | Direct Installer Link |
+| --- | --- | --- |
+| **Windows** | 64-bit (`x64`) | [Download Vexelboard-latest-Setup.exe](https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-Setup.exe) |
+| **macOS** | Apple Silicon (`arm64` — M1+) | [Download Vexelboard-latest-arm64.dmg](https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-arm64.dmg) |
+| **macOS** | Intel (`x64`) | [Download Vexelboard-latest-x64.dmg](https://github.com/GT0096/vexelBoard/releases/latest/download/Vexelboard-latest-x64.dmg) |
+| **Linux / All** | AppImage, `.deb` & Archives | [Browse Latest Release](https://github.com/GT0096/vexelBoard/releases/latest) |
+
+> **Website & Interactive User Guide:** Visit **[gt0096.github.io/vexelBoard](https://gt0096.github.io/vexelBoard/)** (served from `docs/` via [pages.yml](.github/workflows/pages.yml)).
 
 ---
 
 ## Features
 
-- **Infinite Multi-Layer Whiteboard & Adaptive Palettes**: Smooth pan/zoom canvas with Solid, Dot Matrix, or Graph Grid textures, WCAG background-adaptive palettes, a 3-layer stack (`Annotations`, `Cards & Widgets`, `Base Canvas`) with visibility/lock/opacity controls, and **Transparent Glass + Click-Through (`Alt+Space`)** desktop overlay mode.
+- **60–120fps Infinite Multi-Layer Whiteboard & Adaptive Palettes**: GPU-composited `translate3d` pan/zoom with overscan card culling, KaTeX & ink path caching, Solid/Dot/Grid textures, WCAG background-adaptive palettes, a 3-layer stack (`Annotations`, `Cards & Widgets`, `Base Canvas`), and **Transparent Glass + Click-Through (`Alt+Space`)** desktop overlay mode.
 - **Pen, Hold-to-Snap, Writing Pad OCR & Vectorize**: 5 pen types (`Ballpoint`, `Fountain`, `Marker`, `Highlight`, `Dashed`), paper & section erasers, Hold-to-Snap shape recognition, Writing Pad Text/Equation OCR (`localOcr.ts`), AI **Beautify (`Ctrl+B`)**, and **Vectorize (`Ctrl+Shift+B`)** with multi-color tracing (`@visioncortex/vtracer` + `svgo`) and visual critic refinement.
+- **Sandboxed Interactive HTML Renderer & `/create-3d-diagram`**: Render any self-contained HTML/CSS/JS/SVG/Canvas2D/WebGL widget directly inside the canvas (`CanvasHtmlCard` with `sandbox="allow-scripts"`), featuring scroll-safe click-to-interact shield, live source editor + Apply, reload, resize, and connectors. Pair with **`/create-3d-diagram`** for interactive 3D diagrams with custom knobs/sliders and rich editorial infographics.
+- **Storytelling Lecture Boards with `/create-tutorial`**: Convert any YouTube transcript, pasted text, `.txt`, `.md`, `.srt`, `.vtt`, `.pdf`, or Knowledge Studio source into a 4-Act visual explanation board covering Science, Engineering, Math, CS/AI, Medicine, Pharma, Law, Audit, Tax, Commerce/Accounting, Business, Finance, Quantitative Trading & more.
 - **Notes, Equations, Stickies, Shapes & Diagrams**: Markdown/LaTeX/Mermaid/` ```3d ` note cards with in-note sketching, KaTeX equations, 347+ SVG shapes across 15 categories, animated connectors, 1-click diagram templates, **SpatialScene** vector illustrations, and ELK/Dagre-powered diagrams.
 - **Interactive 2D/3D Graph Cards & 3D Scenes**: Movable, resizable Plotly/GeoGebra-style Graph Cards covering **16 chart types** (`function`, `line`, `smooth`, `area`, `bar`, `histogram`, `scatter`, `pie`, `violin`, `box`, `candlestick`, `heatmap`, `surface3d`, `scatter3d`, `line3d`, `bar3d`) plus canvas-immersed interactive **3D Scenes** (`car`, `optics_bench`, `mechanics_rig`, `chemistry_setup`, `electromagnetism`, `surface_wave`, or custom 3D primitives).
 - **Code Studio & Visual Code Pipelines**: Multi-tab CodeMirror 6 cards executing **16 local languages** (`Python`, `JavaScript`, `TypeScript`, `C++`, `C`, `Java`, `Go`, `Rust`, `R`, `Ruby`, `PHP`, `C#`, `PowerShell`, `Bash`, `Lua`, `Perl`) plus live `HTML / CSS / JS` preview, with click-to-chain `Code → Code → Graph / 3D Scene` data pipelines.
 - **Knowledge Studio (Local RAG) & YouTube Study Cards**: Index `.pdf`, `.txt`, `.md`, code files, YouTube transcripts, and whiteboard snapshots into local SQLite + `sqlite-vec` hybrid FTS5/vector search; generate Study Guides, FAQ/Quizzes, Podcast Scripts, Visual Tutorials, and Board Recall, or pin `@book` citations directly in AI Chat.
-- **Multi-Step AI Agent, Detached Chat & Skills**: ReAct agent harness with board inspection/mutation tools, built-in meta-search / optional SearXNG, custom AI Skills manager, and pop-out detached chat window for multi-monitor setups.
-- **Antigravity & Claude Companion Bridge (HTTP + MCP)**: Local Streamable HTTP MCP server (`http://127.0.0.1:45789/mcp`) and `vexel.mjs` CLI with full board inspection (including `SpatialScene` `vectorGroups`, connectors, and `boardBounds`), explicit `x`/`y`/`w`/`h`/`id` placement, `move_elements`, group-aware `delete_elements`, and full-board/viewport PNG capture (`capture-board` / `capture-viewport`).
+- **Auto-Installed Global AI Skills & MCP Server (Antigravity, Claude & OpenAI)**: Local Streamable HTTP MCP server (`http://127.0.0.1:45789/mcp`) plus zero-dep stdio bridge (`vexel-mcp-stdio.mjs`) for Claude Desktop and CLI (`vexel.mjs` / `vexel-knowledge.mjs`). Windows/macOS installers and startup sync automatically detect installed AI desktop apps and install all 4 global skills + MCP configs safely without overwriting existing entries.
 
 ---
 
@@ -48,7 +63,7 @@ flowchart TB
     subgraph Renderer["Renderer Process (React 19 + Canvas2D + DOM)"]
         App["App.tsx & useBoard (Undo/Redo + Layers)"]
         Canvas["render.ts (Ink, Shapes, SpatialScene Vectors)"]
-        Cards["CanvasElements.tsx (Notes, KaTeX, Code, 2D/3D Graphs, 3D Scenes, Video)"]
+        Cards["CanvasElements.tsx (Notes, KaTeX, Code, 2D/3D Graphs, 3D Scenes, HTML Widgets, Video)"]
         Compilers["Compilers & Layout (agentExecutor, spatialSceneCompiler, nativeDiagramCompiler, graphPlotBuilder, scene3dEngine, connectorUtils)"]
         Workers["Web Workers (elkLayout.worker.ts, shapeSnap.worker.ts) & MediaPipe handEngine.ts"]
         UI["HomeHub, KnowledgeHub, RightPanel & DetachedChatApp"]
@@ -65,7 +80,7 @@ flowchart TB
         MainIdx["index.ts (Windows, safeStorage, vexel-media://, capturePage)"]
         AI["llmRouter.ts + agentHarness.ts + toolRegistry.ts"]
         Studio["codeRunner.ts (16 Runtimes) + mediaService.ts + webSearch.ts"]
-        VisionMain["localOcr.ts + smartBeautify.ts + vectorTracer.ts + skillManager.ts"]
+        VisionMain["localOcr.ts + smartBeautify.ts + vectorTracer.ts + skillManager.ts + globalSkillInstaller.ts"]
         DB["db.ts (SQLite + FTS5 + sqlite-vec -> board_store.db)"]
         Companion["companionServer.ts (REST + MCP :45789) & companionHelp.ts"]
         MainIdx --> AI
@@ -75,7 +90,7 @@ flowchart TB
         MainIdx --> Companion
     end
 
-    Ext["External AI Agents (Antigravity / Claude via MCP or vexel.mjs)"]
+    Ext["External AI Agents (Antigravity / Claude / OpenAI Codex via MCP or CLI)"]
 
     Renderer <-->|"Typed IPC (src/shared/ipc.ts & agentSchema.ts)"| Preload
     Preload <-->|"ipcMain / webContents"| Main
@@ -122,10 +137,14 @@ flowchart TB
 
 ```text
 vexelboard/
-├── .agents/skills/                 # Workspace companion skills & CLI
-│   ├── vexelboard-canvas/          # SKILL.md, references/, scripts/vexel.mjs
-│   └── vexelboard-knowledge/       # SKILL.md & Knowledge Studio search workflow
-├── build/                          # App icons, Windows installer.nsh, macOS scripts, entitlements
+├── .agents/skills/                 # Bundled global companion skills & CLIs (tracked in git)
+│   ├── create-tutorial/            # /create-tutorial 4-Act storytelling skill & domain blueprints
+│   ├── create-3d-diagram/          # /create-3d-diagram interactive HTML 3D/infographic skill
+│   ├── vexelboard-canvas/          # SKILL.md, references/, vexel.mjs, vexel-mcp-stdio.mjs
+│   └── vexelboard-knowledge/       # SKILL.md & standalone vexel-knowledge.mjs CLI
+├── .github/workflows/              # ci.yml, release.yml & pages.yml
+├── build/                          # App icons, installer.nsh, win/configure-mcp.ps1, mac/ setup script
+├── docs/                           # GitHub Pages Neo-Brutalist website & interactive user docs
 ├── public/
 │   ├── favicon.svg                 # Vexelboard Kinetic V Nib SVG favicon
 │   └── mediapipe/                  # Offline MediaPipe WASM & hand-tracking assets
@@ -138,6 +157,7 @@ vexelboard/
 │   │   ├── companionHelp.ts        # Compact MCP/REST payload cheat-sheets
 │   │   ├── companionServer.ts      # Local HTTP + Streamable MCP server (:45789)
 │   │   ├── db.ts                   # SQLite + FTS5 + sqlite-vec persistence & RAG
+│   │   ├── globalSkillInstaller.ts # Auto-detect & sync global skills/MCP (Gemini, Claude, OpenAI)
 │   │   ├── index.ts                # App lifecycle, IPC, safeStorage, capturePage, protocol
 │   │   ├── llmRouter.ts            # Ollama + OpenAI/Gemini/Grok/Claude router
 │   │   ├── localOcr.ts             # Local handwriting/OCR support
@@ -154,10 +174,10 @@ vexelboard/
 │           ├── App.tsx             # Main canvas controller, state, IPC & overlays
 │           ├── board/              # agentExecutor, spatialSceneCompiler, nativeDiagramCompiler,
 │           │                       # elkDiagramLayout, graphPlotBuilder, scene3dEngine, connectorUtils,
-│           │                       # codeVisualParser, placementUtils, render, vectorizeUtils, store
-│           ├── components/         # Toolbar, LeftDockToolbar, CanvasElements, CanvasGraphCard,
-│           │                       # Canvas3DScene, CodeStudioPanel, KnowledgeHub, HomeHub,
-│           │                       # RightPanel, DetachedChatApp, LayersPanel, SettingsModal, etc.
+│           │                       # codeVisualParser, placementUtils, viewportPerf, render, store
+│           ├── components/         # Toolbar, LeftDockToolbar, CanvasElements, CanvasHtmlCard,
+│           │                       # CanvasGraphCard, Canvas3DScene, CodeStudioPanel, KnowledgeHub,
+│           │                       # HomeHub, RightPanel, DetachedChatApp, LayersPanel, SettingsModal
 │           ├── shapes/             # 347+ SVG shape library catalog & renderer
 │           ├── types/              # Whiteboard domain types (board.ts)
 │           ├── vision/             # MediaPipe handEngine, shapeSnapper, localShapeDetector, OneEuroFilter
@@ -253,26 +273,29 @@ def transform(data):
 ### 9. AI Co-Pilot, Detached Chat & External Agents (Antigravity / Claude MCP)
 
 - **In-App AI Co-Pilot**: Click **AI Panel** in the Top Bar (or pop it out via **`↗`** onto a second monitor). Attach files/images/YouTube, type **`@`** (or click **Books**) to pin Knowledge Studio sources, toggle **Project Context**, and turn replies into board items with **Add to Notes**, **Highlight-to-Note**, **Create Diagram**, or **To Tutorial**.
-- **External Agents via MCP & CLI**: While Vexelboard is running, external agents like **Antigravity** and **Claude** connect via `http://127.0.0.1:45789/mcp` (discovered automatically from `~/.vexelboard-bridge.json`) or the workspace CLI:
+- **External Agents via Auto-Installed Global Skills & MCP**: While Vexelboard is running, its MCP server listens at `http://127.0.0.1:45789/mcp` (discovered via `~/.vexelboard-bridge.json`). Installers and startup sync auto-detect **Antigravity (Gemini)**, **Claude (Desktop & Code)**, and **OpenAI (ChatGPT / Codex)**, installing all 4 global skills (`vexelboard-canvas`, `vexelboard-knowledge`, `create-tutorial`, `create-3d-diagram`) and registering MCP configs (including a zero-dep stdio bridge `vexel-mcp-stdio.mjs` for Claude Desktop):
 
 ```bash
-# Inspect bridge status & full board JSON (notes, diagrams, SpatialScene vectorGroups, connectors, boardBounds)
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs status
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs board
+# Inspect bridge status & full board JSON (notes, diagrams, SpatialScene vectorGroups, htmlCards, connectors, boardBounds)
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" status
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" board
 
 # Visually capture the full board, current viewport, or a world region as PNG
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs capture-board
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs capture-viewport
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" capture-board
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" capture-viewport
 
-# Place cards/diagrams at explicit coordinates (or omit --x/--y to auto-place)
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs add-note --id note-1 --x 100 --y 100 --title "Step 1" --content "Overview"
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs add-equation --id eq-1 --x 100 --y 340 --latex "O(V + E)"
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs add-code --id code-1 --x 520 --y 100 --language python --code "x=[1,2,3]\ny=[2,4,6]"
+# Place interactive HTML / 3D widgets (/create-3d-diagram) or structured notes/equations/code
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" add-html --title "3D Wave" --kind 3d --file ./wave.html --width 720 --height 520
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" add-note --id note-1 --x 100 --y 100 --title "Step 1" --content "Overview"
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" add-equation --id eq-1 --x 100 --y 340 --latex "O(V + E)"
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" add-code --id code-1 --x 520 --y 100 --language python --code "x=[1,2,3]\ny=[2,4,6]"
 
 # Move/resize cards or entire SpatialScene/diagram groups (auto-reroutes connectors) & delete by ID or group ID
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs move-elements --id note-1 --x 140 --y 120
-node .agents/skills/vexelboard-canvas/scripts/vexel.mjs delete-elements --ids note-1
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" move-elements --id note-1 --x 140 --y 120
+node "<vexelboard-canvas-dir>/scripts/vexel.mjs" delete-elements --ids note-1
 ```
+
+MCP tool highlight: `vexelboard_create_html_card`, `vexelboard_create_graph`, `vexelboard_create_3d_scene`, `vexelboard_create_diagram`, `vexelboard_create_vector_scene`, `vexelboard_add_note`, `vexelboard_add_equation`, `vexelboard_add_code_card`, `vexelboard_connect_elements`, `vexelboard_move_elements`, `vexelboard_delete_elements`, `vexelboard_capture_board`, `vexelboard_capture_selection`, `vexelboard_inspect_board`, and `vexelboard_search_knowledge`.
 
 ### 10. Exporting & Local Privacy
 
@@ -336,8 +359,8 @@ npm run format            # Format code with Prettier
 npm run build             # Type-check + build production bundles into out/
 npm start                 # Preview the production build locally
 
-# Run board compiler, placement, connector, and companion server tests (Node >= 22)
-node --experimental-strip-types --test tests/spatialSceneCompiler.test.ts tests/placementUtils.test.ts tests/companionAndLayout.test.ts tests/connectorUtils.test.ts tests/nativeDiagramCompiler.test.ts
+# Run unit & integration tests (Node >= 22)
+node --experimental-strip-types --test tests/htmlCardAndViewportPerf.test.ts tests/globalSkillInstaller.test.ts tests/packagingSecurityConfig.test.ts tests/companionAndLayout.test.ts tests/spatialSceneCompiler.test.ts tests/placementUtils.test.ts tests/connectorUtils.test.ts tests/nativeDiagramCompiler.test.ts
 ```
 
 ---

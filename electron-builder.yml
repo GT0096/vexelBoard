@@ -9,6 +9,7 @@ directories:
 files:
   - '!**/.vscode/*'
   - '!**/.agents/*'
+  - '!docs/*'
   - '!src/*'
   - '!scripts/*'
   - '!graphify-out/*'

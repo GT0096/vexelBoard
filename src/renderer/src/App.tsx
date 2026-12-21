@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Bot, BoxSelect, Layers, Loader2, RotateCcw, RotateCw, Sparkles, Trash2, Wand2, X } from 'lucide-react'
 import type {
   BoardState,
@@ -11,6 +11,7 @@ import type {
   EraserMode,
   FontId,
   GraphNode,
+  HtmlNode,
   ImageNode,
   InkPoint,
   PortSide,
@@ -175,6 +176,7 @@ import {
   type SectionItem
 } from '@shared/ipc'
 import { isLightColor, resolveBoardPalette } from './board/backgroundPresets'
+import { computeViewportWorldBounds } from './board/viewportPerf'
 import { Toolbar } from './components/Toolbar'
 import { LeftDockToolbar } from './components/LeftDockToolbar'
 import { TopBar } from './components/TopBar'
@@ -207,6 +209,7 @@ export interface DragSnapshot {
   images?: Array<{ id: string; initX: number; initY: number }>
   scene3ds?: Array<{ id: string; initX: number; initY: number }>
   graphs?: Array<{ id: string; initX: number; initY: number }>
+  htmls?: Array<{ id: string; initX: number; initY: number }>
   strokes: Array<{ id: string; initPoints: InkPoint[] }>
 }
 
@@ -399,6 +402,18 @@ function getSelectionBounds(board: BoardState, ids: string[]): BoundsRect | null
     }
   }
 
+  for (const hn of board.htmlNodes ?? []) {
+    if (idSet.has(hn.id)) {
+      found = true
+      const hw = hn.w ?? 560
+      const hh = hn.h ?? 420
+      if (hn.x < minX) minX = hn.x
+      if (hn.y < minY) minY = hn.y
+      if (hn.x + hw > maxX) maxX = hn.x + hw
+      if (hn.y + hh > maxY) maxY = hn.y + hh
+    }
+  }
+
   for (const st of board.strokes) {
     if (idSet.has(st.id)) {
       for (const [px, py] of st.points) {
@@ -562,6 +577,11 @@ export default function App(): React.JSX.Element {
   eraserModeRef.current = eraserMode
   const viewRef = useRef(view)
   viewRef.current = view
+  const worldOverlayRef = useRef<HTMLDivElement | null>(null)
+  const boardBgRef = useRef<HTMLDivElement | null>(null)
+  const panSettleTimerRef = useRef<number | null>(null)
+  const cameraRafRef = useRef<number | null>(null)
+  const lastAppliedZoomRef = useRef<number>(view.zoom)
   const selectedIdsRef = useRef(selectedIds)
   selectedIdsRef.current = selectedIds
   const selectedIdRef = useRef(selectedId)
@@ -597,6 +617,86 @@ export default function App(): React.JSX.Element {
     () => resolveBoardPalette(settings.backgroundColor),
     [settings.backgroundColor]
   )
+  const boardPaletteRef = useRef(boardPalette)
+  boardPaletteRef.current = boardPalette
+
+  const applyCameraToDom = useCallback((v: CanvasTransform) => {
+    const overlayEl = worldOverlayRef.current
+    if (overlayEl) {
+      overlayEl.style.transform = `translate3d(${v.panX}px, ${v.panY}px, 0) scale(${v.zoom})`
+    }
+    const bgEl = boardBgRef.current
+    if (bgEl) {
+      bgEl.style.backgroundPosition = `${v.panX}px ${v.panY}px`
+      if (Math.abs(v.zoom - lastAppliedZoomRef.current) > 0.001) {
+        const pattern = settingsRef.current.backgroundPattern ?? 'dots'
+        const gridColor = boardPaletteRef.current.gridColor
+        if (pattern === 'grid') {
+          const step = Math.max(10, Math.round(28 * v.zoom))
+          bgEl.style.backgroundSize = `${step}px ${step}px`
+        } else if (pattern !== 'none') {
+          const step = Math.max(10, Math.round(24 * v.zoom))
+          const dotR = Math.max(1.1, 1.35 * v.zoom)
+          bgEl.style.backgroundImage = `radial-gradient(${gridColor} ${dotR}px, transparent ${dotR}px)`
+          bgEl.style.backgroundSize = `${step}px ${step}px`
+        }
+        lastAppliedZoomRef.current = v.zoom
+      }
+    }
+  }, [])
+
+  const scheduleCameraTransform = useCallback(
+    (nextView: CanvasTransform, opts?: { immediateCommit?: boolean }) => {
+      viewRef.current = nextView
+      if (opts?.immediateCommit) {
+        if (panSettleTimerRef.current !== null) {
+          window.clearTimeout(panSettleTimerRef.current)
+          panSettleTimerRef.current = null
+        }
+        containerRef.current?.classList.remove('is-panning')
+        applyCameraToDom(nextView)
+        scheduleRenderRef.current()
+        setView(nextView)
+        return
+      }
+
+      containerRef.current?.classList.add('is-panning')
+      if (cameraRafRef.current === null) {
+        cameraRafRef.current = requestAnimationFrame(() => {
+          cameraRafRef.current = null
+          applyCameraToDom(viewRef.current)
+          scheduleRenderRef.current()
+        })
+      }
+
+      if (panSettleTimerRef.current !== null) {
+        window.clearTimeout(panSettleTimerRef.current)
+      }
+      panSettleTimerRef.current = window.setTimeout(() => {
+        panSettleTimerRef.current = null
+        containerRef.current?.classList.remove('is-panning')
+        setView(viewRef.current)
+      }, 120)
+    },
+    [applyCameraToDom]
+  )
+
+  useLayoutEffect(() => {
+    applyCameraToDom(view)
+  }, [view, applyCameraToDom, settings.backgroundPattern, boardPalette.gridColor])
+
+  useEffect(() => {
+    return () => {
+      if (cameraRafRef.current !== null) {
+        cancelAnimationFrame(cameraRafRef.current)
+        cameraRafRef.current = null
+      }
+      if (panSettleTimerRef.current !== null) {
+        window.clearTimeout(panSettleTimerRef.current)
+        panSettleTimerRef.current = null
+      }
+    }
+  }, [])
   const themeTokens = useMemo(
     () => resolveThemeTokens(settings.backgroundColor, settings.theme, boardPalette),
     [settings.backgroundColor, settings.theme, boardPalette]
@@ -4583,6 +4683,10 @@ def compute_curve():
       allX.push(gr.x, gr.x + (gr.w ?? 520))
       allY.push(gr.y, gr.y + (gr.h ?? 390))
     }
+    for (const hn of curBoard.htmlNodes ?? []) {
+      allX.push(hn.x, hn.x + (hn.w ?? 560))
+      allY.push(hn.y, hn.y + (hn.h ?? 420))
+    }
 
     if (allX.length === 0) {
       setView({ zoom: 1.0, panX: 0, panY: 0 })
@@ -4659,6 +4763,9 @@ def compute_curve():
       graphs: (curBoard.graphNodes ?? [])
         .filter((gr) => idSet.has(gr.id))
         .map((gr) => ({ id: gr.id, initX: gr.x, initY: gr.y })),
+      htmls: (curBoard.htmlNodes ?? [])
+        .filter((hn) => idSet.has(hn.id))
+        .map((hn) => ({ id: hn.id, initX: hn.x, initY: hn.y })),
       strokes: curBoard.strokes
         .filter((st) => idSet.has(st.id))
         .map((st) => ({
@@ -4679,7 +4786,7 @@ def compute_curve():
     (dx: number, dy: number) => {
       const drag = shapeDragRef.current
       if (!drag || drag.kind !== 'move' || !drag.snapshots) return
-      const { shapes, vectorArts, texts, equations, diagrams, codes, videos, images, scene3ds, graphs, strokes } = drag.snapshots
+      const { shapes, vectorArts, texts, equations, diagrams, codes, videos, images, scene3ds, graphs, htmls, strokes } = drag.snapshots
 
       const vectorArtMap = new Map(
         (vectorArts ?? []).map((v) => [
@@ -4720,6 +4827,7 @@ def compute_curve():
       const imageMap = new Map((images ?? []).map((im) => [im.id, { x: Math.round(im.initX + dx), y: Math.round(im.initY + dy) }]))
       const scene3dMap = new Map((scene3ds ?? []).map((s3d) => [s3d.id, { x: Math.round(s3d.initX + dx), y: Math.round(s3d.initY + dy) }]))
       const graphMap = new Map((graphs ?? []).map((gr) => [gr.id, { x: Math.round(gr.initX + dx), y: Math.round(gr.initY + dy) }]))
+      const htmlMap = new Map((htmls ?? []).map((hn) => [hn.id, { x: Math.round(hn.initX + dx), y: Math.round(hn.initY + dy) }]))
       const strokeMap = new Map(
         strokes.map((st) => [
           st.id,
@@ -4741,6 +4849,9 @@ def compute_curve():
           const movedGraphs = (b.graphNodes ?? []).map((gr) =>
             graphMap.has(gr.id) ? { ...gr, ...graphMap.get(gr.id)! } : gr
           )
+          const movedHtmls = (b.htmlNodes ?? []).map((hn) =>
+            htmlMap.has(hn.id) ? { ...hn, ...htmlMap.get(hn.id)! } : hn
+          )
           const hasRotatedGroup = b.shapeNodes.some(
             (s) => shapeMap.has(s.id) && Boolean(s.rotation && Math.abs(s.rotation) > 0.5)
           )
@@ -4748,7 +4859,7 @@ def compute_curve():
             ...b,
             shapeNodes: hasRotatedGroup
               ? movedShapes
-              : syncBoundConnectors(movedShapes, [...movedCodes, ...movedScene3ds, ...movedGraphs]),
+              : syncBoundConnectors(movedShapes, [...movedCodes, ...movedScene3ds, ...movedGraphs, ...movedHtmls]),
             vectorArtNodes: (b.vectorArtNodes ?? []).map((v) =>
               vectorArtMap.has(v.id) ? { ...v, ...vectorArtMap.get(v.id)! } : v
             ),
@@ -4760,6 +4871,7 @@ def compute_curve():
             imageNodes: (b.imageNodes ?? []).map((im) => (imageMap.has(im.id) ? { ...im, ...imageMap.get(im.id)! } : im)),
             scene3dNodes: movedScene3ds,
             graphNodes: movedGraphs,
+            htmlNodes: movedHtmls,
             strokes: b.strokes.map((st) => (strokeMap.has(st.id) ? { ...st, points: strokeMap.get(st.id)! } : st))
           }
         },
@@ -4773,7 +4885,7 @@ def compute_curve():
     (
       b: BoardState,
       id: string
-    ): { el: ConnectableBoardElement; kind: 'shape' | 'code' | 'scene3d' | 'graph'; label: string } | null => {
+    ): { el: ConnectableBoardElement; kind: 'shape' | 'code' | 'scene3d' | 'graph' | 'html'; label: string } | null => {
       const sh = b.shapeNodes.find((s) => s.id === id)
       if (sh) {
         return {
@@ -4794,6 +4906,10 @@ def compute_curve():
       if (gr) {
         return { el: gr, kind: 'graph', label: gr.title || gr.spec?.title || 'Graph' }
       }
+      const hn = (b.htmlNodes ?? []).find((h) => h.id === id)
+      if (hn) {
+        return { el: hn, kind: 'html', label: hn.title || 'HTML Widget' }
+      }
       return null
     },
     []
@@ -4810,6 +4926,9 @@ def compute_curve():
         partitionedLayersRef.current.cardsLayer.visible &&
         !partitionedLayersRef.current.cardsLayer.locked
       if (cardsEditable) {
+        for (const hn of [...(curBoard.htmlNodes ?? [])].reverse()) {
+          if (hn.id !== excludeId) targets.push(hn)
+        }
         for (const gr of [...(curBoard.graphNodes ?? [])].reverse()) {
           if (gr.id !== excludeId) targets.push(gr)
         }
@@ -5766,11 +5885,11 @@ def compute_curve():
       const dy = e.clientY - panStart.clientY
       const nextPanX = Math.round(panStart.initPanX + dx)
       const nextPanY = Math.round(panStart.initPanY + dy)
-      setView((v) => ({
-        ...v,
+      scheduleCameraTransform({
+        ...viewRef.current,
         panX: nextPanX,
         panY: nextPanY
-      }))
+      })
       return
     }
 
@@ -6197,12 +6316,16 @@ def compute_curve():
       // Allow native scrolling on the Home Hub (Projects, Sections, Overall History)
       if (!activeSectionRef.current) return
 
-      // 0. Check both e.target and physical elementFromPoint so UI panels/flyouts/menus always win
+      // 0. Prefer e.target to avoid expensive forced layout from elementFromPoint on every wheel tick
       const rawTarget = e.target instanceof Element ? (e.target as HTMLElement) : null
       const pointEl =
-        (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null) || rawTarget
+        !rawTarget || rawTarget === el
+          ? (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null) || rawTarget
+          : rawTarget
 
       if (
+        pointEl?.closest('.canvas-html-card.is-interactive') ||
+        rawTarget?.closest('.canvas-html-card.is-interactive') ||
         pointEl?.closest('.home-hub') ||
         rawTarget?.closest('.home-hub') ||
         pointEl?.closest('.topbar-section-popover') ||
@@ -6366,16 +6489,15 @@ def compute_curve():
       // 1. Pinch-to-zoom (trackpad) or Ctrl+Wheel / Cmd+Wheel (mouse)
       if (e.ctrlKey || e.metaKey) {
         const zoomDelta = -e.deltaY * 0.002
-        setView((v) => {
-          const factor = 1 + Math.max(-0.25, Math.min(0.25, zoomDelta))
-          const nextZoom = Math.max(0.15, Math.min(4.0, v.zoom * factor))
-          const mouseX = (e.clientX - v.panX) / v.zoom
-          const mouseY = (e.clientY - v.panY) / v.zoom
-          return {
-            zoom: nextZoom,
-            panX: Math.round(e.clientX - mouseX * nextZoom),
-            panY: Math.round(e.clientY - mouseY * nextZoom)
-          }
+        const v = viewRef.current
+        const factor = 1 + Math.max(-0.25, Math.min(0.25, zoomDelta))
+        const nextZoom = Math.max(0.15, Math.min(4.0, v.zoom * factor))
+        const mouseX = (e.clientX - v.panX) / v.zoom
+        const mouseY = (e.clientY - v.panY) / v.zoom
+        scheduleCameraTransform({
+          zoom: nextZoom,
+          panX: Math.round(e.clientX - mouseX * nextZoom),
+          panY: Math.round(e.clientY - mouseY * nextZoom)
         })
         return
       }
@@ -6390,16 +6512,17 @@ def compute_curve():
         dy = 0
       }
 
-      setView((v) => ({
-        ...v,
-        panX: Math.round(v.panX - dx),
-        panY: Math.round(v.panY - dy)
-      }))
+      const cur = viewRef.current
+      scheduleCameraTransform({
+        ...cur,
+        panX: Math.round(cur.panX - dx),
+        panY: Math.round(cur.panY - dy)
+      })
     }
 
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [])
+  }, [scheduleCameraTransform])
 
   /* Global pointerup listener to ensure panning drag clears cleanly */
   useEffect(() => {
@@ -6407,11 +6530,12 @@ def compute_curve():
       if (panStartRef.current) {
         panStartRef.current = null
         isPanningDragRef.current = false
+        scheduleCameraTransform(viewRef.current, { immediateCommit: true })
       }
     }
     window.addEventListener('pointerup', handleGlobalPointerUp)
     return () => window.removeEventListener('pointerup', handleGlobalPointerUp)
-  }, [])
+  }, [scheduleCameraTransform])
 
   const handlePointerUp = async (e?: React.PointerEvent<HTMLCanvasElement>): Promise<void> => {
     if (e?.currentTarget) {
@@ -6428,7 +6552,10 @@ def compute_curve():
     isPanningDragRef.current = false
     shapeDragRef.current = null
     lastEraserPointRef.current = null
-    if (wasPanning) return
+    if (wasPanning) {
+      scheduleCameraTransform(viewRef.current, { immediateCommit: true })
+      return
+    }
 
     // 00. Dedicated Pen Lasso Tool Selection
     if (activeTool === 'lasso' && activeLassoPointsRef.current) {
@@ -7399,7 +7526,7 @@ def compute_curve():
           ...b,
           codeNodes: nextCodes,
           shapeNodes: geomChanged
-            ? syncBoundConnectors(b.shapeNodes, [...nextCodes, ...(b.scene3dNodes ?? []), ...(b.graphNodes ?? [])])
+            ? syncBoundConnectors(b.shapeNodes, [...nextCodes, ...(b.scene3dNodes ?? []), ...(b.graphNodes ?? []), ...(b.htmlNodes ?? [])])
             : b.shapeNodes
         }
       }, opts)
@@ -7449,7 +7576,7 @@ def compute_curve():
           ...b,
           scene3dNodes: nextScenes,
           shapeNodes: geomChanged
-            ? syncBoundConnectors(b.shapeNodes, [...(b.codeNodes ?? []), ...nextScenes, ...(b.graphNodes ?? [])])
+            ? syncBoundConnectors(b.shapeNodes, [...(b.codeNodes ?? []), ...nextScenes, ...(b.graphNodes ?? []), ...(b.htmlNodes ?? [])])
             : b.shapeNodes
         }
       }, opts)
@@ -7473,7 +7600,31 @@ def compute_curve():
           ...b,
           graphNodes: nextGraphs,
           shapeNodes: geomChanged
-            ? syncBoundConnectors(b.shapeNodes, [...(b.codeNodes ?? []), ...(b.scene3dNodes ?? []), ...nextGraphs])
+            ? syncBoundConnectors(b.shapeNodes, [...(b.codeNodes ?? []), ...(b.scene3dNodes ?? []), ...nextGraphs, ...(b.htmlNodes ?? [])])
+            : b.shapeNodes
+        }
+      }, opts)
+      if (geomChanged) scheduleRenderRef.current()
+    },
+    [update]
+  )
+
+  const handleUpdateHtml = useCallback(
+    (id: string, patch: Partial<HtmlNode>, opts?: { history?: boolean }) => {
+      const geomChanged =
+        patch.x !== undefined ||
+        patch.y !== undefined ||
+        patch.w !== undefined ||
+        patch.h !== undefined
+      update((b) => {
+        const nextHtmls = (b.htmlNodes ?? []).map((hn) =>
+          hn.id === id ? { ...hn, ...patch } : hn
+        )
+        return {
+          ...b,
+          htmlNodes: nextHtmls,
+          shapeNodes: geomChanged
+            ? syncBoundConnectors(b.shapeNodes, [...(b.codeNodes ?? []), ...(b.scene3dNodes ?? []), ...(b.graphNodes ?? []), ...nextHtmls])
             : b.shapeNodes
         }
       }, opts)
@@ -7495,7 +7646,8 @@ def compute_curve():
         videoNodes: (b.videoNodes ?? []).filter((v) => v.id !== id),
         imageNodes: (b.imageNodes ?? []).filter((im) => im.id !== id),
         scene3dNodes: (b.scene3dNodes ?? []).filter((s3d) => s3d.id !== id),
-        graphNodes: (b.graphNodes ?? []).filter((gr) => gr.id !== id)
+        graphNodes: (b.graphNodes ?? []).filter((gr) => gr.id !== id),
+        htmlNodes: (b.htmlNodes ?? []).filter((hn) => hn.id !== id)
       }))
       setSelectedIds((prev) => prev.filter((item) => item !== id))
     },
@@ -7522,7 +7674,8 @@ def compute_curve():
       videoNodes: (b.videoNodes ?? []).filter((v) => !idsToDelete.has(v.id)),
       imageNodes: (b.imageNodes ?? []).filter((im) => !idsToDelete.has(im.id)),
       scene3dNodes: (b.scene3dNodes ?? []).filter((s3d) => !idsToDelete.has(s3d.id)),
-      graphNodes: (b.graphNodes ?? []).filter((gr) => !idsToDelete.has(gr.id))
+      graphNodes: (b.graphNodes ?? []).filter((gr) => !idsToDelete.has(gr.id)),
+      htmlNodes: (b.htmlNodes ?? []).filter((hn) => !idsToDelete.has(hn.id))
     }))
     addToast('info', `Deleted ${selectedIds.length} element${selectedIds.length > 1 ? 's' : ''}`)
     setSelectedIds([])
@@ -7641,6 +7794,19 @@ def compute_curve():
         setSelectedId(dup.id)
         return
       }
+      const htmlNode = (curBoard.htmlNodes ?? []).find((h) => h.id === id)
+      if (htmlNode) {
+        const dup: HtmlNode = {
+          ...htmlNode,
+          id: `html-${Date.now()}`,
+          x: htmlNode.x + 30,
+          y: htmlNode.y + 30,
+          createdAt: Date.now()
+        }
+        update((b) => ({ ...b, htmlNodes: [...(b.htmlNodes ?? []), dup] }))
+        setSelectedId(dup.id)
+        return
+      }
     },
     [update]
   )
@@ -7703,6 +7869,7 @@ def compute_curve():
     for (const im of cur.imageNodes ?? []) allIds.push(im.id)
     for (const s3d of cur.scene3dNodes ?? []) allIds.push(s3d.id)
     for (const gr of cur.graphNodes ?? []) allIds.push(gr.id)
+    for (const hn of cur.htmlNodes ?? []) allIds.push(hn.id)
 
     setSelectedIds(allIds)
     setActiveTool('select')
@@ -7760,6 +7927,7 @@ def compute_curve():
         (cur.imageNodes ?? []).some((im) => im.id === single) ||
         (cur.scene3dNodes ?? []).some((s3d) => s3d.id === single) ||
         (cur.graphNodes ?? []).some((gr) => gr.id === single) ||
+        (cur.htmlNodes ?? []).some((hn) => hn.id === single) ||
         (cur.vectorArtNodes ?? []).some((va) => va.id === single)
       if (isCardOrArt) {
         pushHistory()
@@ -7894,6 +8062,19 @@ def compute_curve():
             createdAt: now
           }
         })
+      const newHtmls = (b.htmlNodes ?? [])
+        .filter((hn) => idSet.has(hn.id))
+        .map((hn) => {
+          const id = nextId('html')
+          clonedIds.push(id)
+          return {
+            ...hn,
+            id,
+            x: hn.x + 30,
+            y: hn.y + 30,
+            createdAt: now
+          }
+        })
       return {
         ...b,
         shapeNodes: [...b.shapeNodes, ...syncedNewShapes],
@@ -7906,7 +8087,8 @@ def compute_curve():
         videoNodes: [...(b.videoNodes ?? []), ...newVideos],
         imageNodes: [...(b.imageNodes ?? []), ...newImages],
         scene3dNodes: [...(b.scene3dNodes ?? []), ...newScene3ds],
-        graphNodes: [...(b.graphNodes ?? []), ...newGraphs]
+        graphNodes: [...(b.graphNodes ?? []), ...newGraphs],
+        htmlNodes: [...(b.htmlNodes ?? []), ...newHtmls]
       }
     })
     if (clonedIds.length > 0) {
@@ -8399,6 +8581,80 @@ def compute_curve():
     )
   }, [selectedIds, board.strokes, board.shapeNodes, board.vectorArtNodes, board.textNodes])
 
+  const handleSelectCanvasElement = useCallback((id: string | null) => {
+    setSelectedIds(id ? [id] : [])
+  }, [])
+  const handleAddCodeNodeCb = useCallback(() => {
+    handleAddCodeNode()
+  }, [handleAddCodeNode])
+  const handleAddVideoNodeCb = useCallback(() => {
+    handleAddYouTubeToCanvas()
+  }, [handleAddYouTubeToCanvas])
+  const handleCreateTutorialFromVideoCb = useCallback(
+    (topic: string, transcript?: string) => {
+      handleGenerateTutorial(
+        transcript ? `${topic}\n\nTranscript Context:\n${transcript.slice(0, 2500)}` : topic
+      )
+    },
+    [handleGenerateTutorial]
+  )
+  const handleAskAICodeCb = useCallback(
+    (
+      cardId: string,
+      ctx: {
+        title: string
+        language: string
+        code: string
+        stdout?: string
+        stderr?: string
+        error?: string
+      }
+    ) => {
+      const errSummary = ctx.error || ctx.stderr
+      const promptText = errSummary
+        ? `Diagnose and fix the bug in Code Card "${ctx.title}" (${ctx.language}). Verify with run_code and patch card "${cardId}" in place.`
+        : `Review Code Card "${ctx.title}" (${ctx.language}), explain what it does, and improve it if helpful.`
+      void handleRunAgent(promptText, {
+        mode: 'fix_code',
+        activeCodeContext: {
+          cardId,
+          title: ctx.title,
+          language: ctx.language,
+          code: ctx.code,
+          stdout: ctx.stdout,
+          stderr: ctx.stderr,
+          error: ctx.error
+        },
+        openPanel: true
+      })
+    },
+    [handleRunAgent]
+  )
+  const handleEndMoveSelectionCb = useCallback(() => {
+    shapeDragRef.current = null
+  }, [])
+  const handleElementContextMenuCb = useCallback(
+    (e: React.MouseEvent, id: string) => {
+      handleCanvasContextMenu(e, id)
+    },
+    [handleCanvasContextMenu]
+  )
+  const [windowSize, setWindowSize] = useState<{ w: number; h: number }>(() => ({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1440,
+    h: typeof window !== 'undefined' ? window.innerHeight : 900
+  }))
+  useEffect(() => {
+    const onResize = (): void => {
+      setWindowSize({ w: window.innerWidth, h: window.innerHeight })
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const viewportBounds = useMemo(
+    () => computeViewportWorldBounds(view, windowSize.w, windowSize.h, 750),
+    [view, windowSize.w, windowSize.h]
+  )
+
   const boardCssVars = useMemo(
     () =>
       ({
@@ -8458,6 +8714,7 @@ def compute_curve():
     >
       {/* Layer 1: Canvas Viewport Backdrop with selectable color & grid pattern */}
       <div
+        ref={boardBgRef}
         className={`viewport-backdrop ${settings.backgroundPattern ?? 'dots'}`}
         style={{
           backgroundColor:
@@ -8546,13 +8803,11 @@ def compute_curve():
             imageNodes={board.imageNodes}
             scene3dNodes={board.scene3dNodes}
             graphNodes={board.graphNodes}
+            htmlNodes={board.htmlNodes}
             shapeNodes={board.shapeNodes}
             selectedId={selectedId}
             selectedIds={selectedIds}
-            onSelect={(id) => {
-              setSelectedId(id)
-              setSelectedIds(id ? [id] : [])
-            }}
+            onSelect={handleSelectCanvasElement}
             onUpdateText={handleUpdateText}
             onUpdateEquation={handleUpdateEquation}
             onUpdateDiagram={handleUpdateDiagram}
@@ -8561,50 +8816,29 @@ def compute_curve():
             onUpdateImage={handleUpdateImage}
             onUpdateScene3D={handleUpdateScene3D}
             onUpdateGraph={handleUpdateGraph}
+            onUpdateHtml={handleUpdateHtml}
             onSpawnGraphFromCode={handleSpawnGraphFromCode}
             onSpawnScene3DFromCode={handleSpawnScene3DFromCode}
             onStartConnect={handleStartCardConnect}
             onExecuteCodeNode={handleExecuteConnectedCodeFlow}
-            onAddCodeNode={() => handleAddCodeNode()}
-            onAddVideoNode={() => handleAddYouTubeToCanvas()}
-            onCreateTutorialFromVideo={(topic, transcript) =>
-              handleGenerateTutorial(
-                transcript ? `${topic}\n\nTranscript Context:\n${transcript.slice(0, 2500)}` : topic
-              )
-            }
-            onAskAICode={(cardId, ctx) => {
-              const errSummary = ctx.error || ctx.stderr
-              const promptText = errSummary
-                ? `Diagnose and fix the bug in Code Card "${ctx.title}" (${ctx.language}). Verify with run_code and patch card "${cardId}" in place.`
-                : `Review Code Card "${ctx.title}" (${ctx.language}), explain what it does, and improve it if helpful.`
-              void handleRunAgent(promptText, {
-                mode: 'fix_code',
-                activeCodeContext: {
-                  cardId,
-                  title: ctx.title,
-                  language: ctx.language,
-                  code: ctx.code,
-                  stdout: ctx.stdout,
-                  stderr: ctx.stderr,
-                  error: ctx.error
-                },
-                openPanel: true
-              })
-            }}
+            onAddCodeNode={handleAddCodeNodeCb}
+            onAddVideoNode={handleAddVideoNodeCb}
+            onCreateTutorialFromVideo={handleCreateTutorialFromVideoCb}
+            onAskAICode={handleAskAICodeCb}
             isAiConfigured={isAiConfigured}
             onDeleteElement={handleDeleteElement}
             onDuplicateElement={handleDuplicateElement}
             onPushHistory={pushHistory}
             onStartMoveSelection={startMoveDrag}
             onMoveSelection={applyMoveDelta}
-            onEndMoveSelection={() => {
-              shapeDragRef.current = null
-            }}
+            onEndMoveSelection={handleEndMoveSelectionCb}
             onInsertToNotes={handleInsertToNotes}
             onToast={addToast}
             isLightTheme={isLight}
             boardPalette={boardPalette}
-            view={view}
+            viewRef={viewRef}
+            worldOverlayRef={worldOverlayRef}
+            viewportBounds={viewportBounds}
             activeTool={activeTool}
             activeThemeAccent={themeTokens.accent}
             defaultFont={settings.font}
@@ -8614,7 +8848,7 @@ def compute_curve():
             cardsVisible={partitionedLayers.cardsLayer.visible}
             cardsLocked={partitionedLayers.cardsLayer.locked}
             cardsOpacity={partitionedLayers.cardsLayer.opacity}
-            onElementContextMenu={(e, id) => handleCanvasContextMenu(e, id)}
+            onElementContextMenu={handleElementContextMenuCb}
           />
 
           {/* Layer 3: Overlay Annotation Canvas ABOVE Text, React Flow Diagrams, Code & Videos */}

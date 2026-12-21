@@ -138,3 +138,57 @@ test('installers bundle skills via extraResources and auto-install global skills
   assert.ok(gitignore.includes('.agents/*'))
   assert.ok(gitignore.includes('!.agents/skills/'))
 })
+
+test('GitHub Pages website in docs/ and updated docs cover downloads, skills, HTML renderer, and MCP', () => {
+  for (const rel of [
+    'docs/index.html',
+    'docs/styles.css',
+    'docs/app.js',
+    'docs/logo.svg',
+    'docs/favicon.svg',
+    'docs/.nojekyll',
+    '.github/workflows/pages.yml'
+  ]) {
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing ${rel}`)
+  }
+
+  const yml = fs.readFileSync(path.join(ROOT, 'electron-builder.yml'), 'utf8')
+  assert.ok(yml.includes("!docs/*"), 'electron-builder.yml should exclude docs/ from desktop binaries')
+
+  const html = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8')
+  for (const token of [
+    'Vexelboard-latest-Setup.exe',
+    'Vexelboard-latest-arm64.dmg',
+    'Vexelboard-latest-x64.dmg',
+    '/create-tutorial',
+    '/create-3d-diagram',
+    'vexelboard_create_html_card',
+    'Antigravity',
+    'Claude',
+    'OpenAI',
+    './styles.css',
+    './app.js',
+    './logo.svg'
+  ]) {
+    assert.ok(html.includes(token), `docs/index.html missing ${token}`)
+  }
+
+  const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8')
+  const wiki = fs.readFileSync(path.join(ROOT, 'wiki', 'User-Guide.md'), 'utf8')
+  for (const docToken of ['/create-tutorial', '/create-3d-diagram', 'vexelboard_create_html_card', 'gt0096.github.io/vexelBoard']) {
+    assert.ok(readme.includes(docToken), `README.md missing ${docToken}`)
+    assert.ok(wiki.includes(docToken), `wiki/User-Guide.md missing ${docToken}`)
+  }
+
+  const pagesWorkflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'pages.yml'), 'utf8')
+  for (const wfToken of [
+    'actions/configure-pages@v5',
+    'actions/upload-pages-artifact@v3',
+    'actions/deploy-pages@v4',
+    'workflow_dispatch',
+    'path: docs',
+    'node --check docs/app.js'
+  ]) {
+    assert.ok(pagesWorkflow.includes(wfToken), `pages.yml missing ${wfToken}`)
+  }
+})

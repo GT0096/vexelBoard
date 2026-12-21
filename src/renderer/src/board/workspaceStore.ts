@@ -177,6 +177,7 @@ export function normalizeBoardState(parsed?: Partial<BoardState> | null): BoardS
     imageNodes: parsed.imageNodes ?? [],
     scene3dNodes: parsed.scene3dNodes ?? [],
     graphNodes: migratedGraphNodes,
+    htmlNodes: parsed.htmlNodes ?? [],
     layers,
     activeLayerId
   }
@@ -194,7 +195,8 @@ export function isBoardEmpty(board: BoardState): boolean {
     (board.videoNodes?.length ?? 0) === 0 &&
     (board.imageNodes?.length ?? 0) === 0 &&
     (board.scene3dNodes?.length ?? 0) === 0 &&
-    (board.graphNodes?.length ?? 0) === 0
+    (board.graphNodes?.length ?? 0) === 0 &&
+    (board.htmlNodes?.length ?? 0) === 0
   )
 }
 

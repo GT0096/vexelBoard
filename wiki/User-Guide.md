@@ -1,8 +1,10 @@
 # Vexelboard — Functional User Guide
 
 > **AI-powered interactive desktop whiteboard & study studio for Windows, macOS, and Linux.**
+>
+> **Interactive Web Guide & Downloads:** [gt0096.github.io/vexelBoard/#docs](https://gt0096.github.io/vexelBoard/#docs)
 
-**Vexelboard** combines an infinite Neo-Brutalist drawing canvas, background-adaptive color palettes, interactive diagrams and a 347+ SVG shape library, Markdown/LaTeX/Mermaid note cards, interactive **2D & 3D Graph Cards** (`16` chart types) and **3D Scenes**, an embedded multi-language Code Studio with **visual Code Pipelines**, playable YouTube study cards, a local **Knowledge Studio** (SQLite + `sqlite-vec` hybrid RAG), a flexible multi-provider AI Co-Pilot, and a local **MCP Companion Server** for external agents in one local-first desktop application.
+**Vexelboard** combines an infinite Neo-Brutalist **60–120fps** drawing canvas, background-adaptive color palettes, interactive diagrams and a 347+ SVG shape library, Markdown/LaTeX/Mermaid note cards, an **in-canvas sandboxed HTML renderer** (supporting `/create-3d-diagram` interactive widgets & infographics), **`/create-tutorial`** storytelling lecture boards across all fields, interactive **2D & 3D Graph Cards** (`16` chart types) and **3D Scenes**, an embedded multi-language Code Studio with **visual Code Pipelines**, playable YouTube study cards, a local **Knowledge Studio** (SQLite + `sqlite-vec` hybrid RAG), a flexible multi-provider AI Co-Pilot, and a local **MCP Companion Server** with **automatic global skill & MCP installation** for **Antigravity (Gemini)**, **Claude (Desktop & Code)**, and **OpenAI (ChatGPT / Codex)**.
 
 ---
 
@@ -60,10 +62,10 @@ You can also browse `.zip` archives and release notes on the [Latest Release pag
 
 ### Launching, Updating & Uninstalling Vexelboard
 
-- **Windows**: Run `Vexelboard-latest-Setup.exe` (adds Desktop/Start Menu shortcuts and registers `Vexelboard` on `PATH` and Windows Search). If Vexelboard is already installed, the setup automatically offers **Update / Reinstall** (preserving your boards & Knowledge Studio) or **Uninstall** from the same installer.
-- **macOS**: Open `Vexelboard-latest-arm64.dmg` (Apple Silicon) or `Vexelboard-latest-x64.dmg` (Intel). Drag **Vexelboard.app** to `/Applications`, or double-click **`Update or Uninstall Vexelboard.command`** inside the DMG to install, update in place (preserving your data), or uninstall cleanly.
+- **Windows**: Run `Vexelboard-latest-Setup.exe` (adds Desktop/Start Menu shortcuts, registers `Vexelboard` on `PATH` and Windows Search, detects Antigravity/Gemini, Claude, and ChatGPT/Codex, and automatically installs global skills + MCP configs). If Vexelboard is already installed, the setup automatically offers **Update / Reinstall** (preserving your boards & Knowledge Studio) or **Uninstall** (removing only Vexelboard's global skills & MCP entries) from the same installer.
+- **macOS**: Open `Vexelboard-latest-arm64.dmg` (Apple Silicon) or `Vexelboard-latest-x64.dmg` (Intel). Drag **Vexelboard.app** to `/Applications`, or double-click **`Update or Uninstall Vexelboard.command`** inside the DMG to install, update in place (preserving your data), auto-install global AI skills + MCP configs as your normal user, or uninstall cleanly.
   > [!NOTE]
-  > For unsigned macOS builds, running **`Update or Uninstall Vexelboard.command`** clears Gatekeeper quarantine automatically. If dragging manually, right-click **Vexelboard.app → Open** (or run `xattr -cr /Applications/Vexelboard.app`) on first launch.
+  > For unsigned macOS builds, running **`Update or Uninstall Vexelboard.command`** clears Gatekeeper quarantine automatically. If dragging manually, right-click **Vexelboard.app → Open** (or run `xattr -cr /Applications/Vexelboard.app`) on first launch; Vexelboard also auto-syncs global AI skills & MCP configs on launch.
 - **Linux**: Build or launch the `AppImage` / `.deb` package from source (`npm run build:linux`).
 
 ### Configuring AI Models & Providers
@@ -130,6 +132,7 @@ When Vexelboard opens, you land on the **Home Hub**, your command center for man
   - **`X · Y` Coordinates**: Click to re-center at origin `(0, 0)`.
   - **`Fit` (`Shift+1`)**: Automatically fits all elements on the current section into view.
   - **`100%` (`Ctrl+0` / `Cmd+0`)**: Resets zoom to `100%` at the origin.
+- **Smooth 60–120fps Populated-Board Performance**: Pan/zoom uses GPU-composited `translate3d(...) scale(...)` inside a single `requestAnimationFrame` callback with deferred React state commits, KaTeX & freehand ink SVG path memoization, active-pan blur/transition suspension, and overscan viewport culling for off-screen heavy cards.
 - **Responsive Floating Bottom Toolbar**: Houses `Select`, `Pan`, `Pen · Shapes`, `Lasso`, `Text`, `Image`, `Vectorize`, `Hand`, `Erase`, `Bg`, zoom controls, and `Undo`/`Redo`/`Clear` — automatically adapting its layout and compact button labels on smaller windows so tools stay accessible without colliding with the floating AI button.
 
 ### Canvas Backgrounds & Adaptive Palettes
@@ -389,18 +392,29 @@ Every AI response includes one-click board actions:
 - **To Tutorial**: Turns the response into a multi-card visual tutorial on the board.
 - **Quick-Bar (`Create Tutorial` & `Knowledge Studio`)**: Launch a custom visual tutorial on any topic or open the Knowledge Studio directly from the chat header.
 
-### Connecting External AI Agents (Antigravity & Claude via MCP)
+### Connecting External AI Agents (Antigravity, Claude & OpenAI Codex via Global Skills & MCP)
 
-While Vexelboard is open, its local **Companion MCP Server** runs at `http://127.0.0.1:45789/mcp`, allowing external coding assistants such as **Antigravity** and **Claude** to inspect your live board, visually verify layouts, and push or rearrange structured visuals directly on the active canvas:
+During Windows/macOS installation and app launch, Vexelboard automatically detects installed desktop AI apps and syncs both global skills and MCP configs (you can also re-sync anytime from **Skills → AI Apps & MCP Bridge → Sync Global Skills & MCP**):
+
+- **Antigravity / Gemini:** Skills in `~/.gemini/config/skills/` (plus `~/.gemini/skills/` if present); MCP in `~/.gemini/config/mcp_config.json`.
+- **Claude Desktop & Claude Code:** Skills in `~/.claude/skills/`; Claude Code MCP (`type: "http"`) in `~/.claude.json`; Claude Desktop stdio bridge (`vexel-mcp-stdio.mjs`) in `claude_desktop_config.json`.
+- **OpenAI ChatGPT / Codex:** Skills in `~/.codex/skills/` & `~/.agents/skills/` (plus `~/.chatgpt/skills/` if present); MCP section `[mcp_servers.vexelboard]` in `~/.codex/config.toml`.
+
+All 4 bundled global skills work across any workspace (even with no project open):
+- **`/create-tutorial`**: Converts any YouTube transcript, pasted text, `.txt`, `.md`, `.srt`, `.vtt`, `.pdf`, or Knowledge Studio source into a 4-Act visual storytelling board across Science, Engineering, Math, CS/AI, Medicine, Pharma, Law, Audit, Tax, Commerce/Accounting, Business, Finance, Quantitative Trading, and more.
+- **`/create-3d-diagram`**: Generates self-contained interactive HTML/CSS/JS widgets—3D diagrams with yaw/pitch orbit, zoom, play/pause, custom knobs/sliders, and editorial infographics—rendered directly on the canvas inside a sandboxed `CanvasHtmlCard` (`sandbox="allow-scripts"` with scroll-safe click shield and inline live editor).
+- **`vexelboard-canvas`**: Inspects, captures, draws, moves, connects, edits HTML widgets (`vexelboard_create_html_card` / `vexel.mjs add-html`), and vectorizes sketches on the live board.
+- **`vexelboard-knowledge`**: Runs standalone hybrid FTS5 + vector search over Knowledge Studio sources (`vexel-knowledge.mjs`).
+
+While Vexelboard is open, its local **Companion MCP Server** runs at `http://127.0.0.1:45789/mcp`:
 
 - **Full Board Inspection & Visual Capture**:
-  - `vexelboard_inspect_board` (`vexel.mjs board`) returns all notes, ReactFlow/native diagrams, `SpatialScene` `vectorGroups`, code cards, graphs, 3D scenes, equations, videos, connectors, standalone shapes, and `boardBounds` with exact `{ x, y, w, h }` coordinates and IDs.
+  - `vexelboard_inspect_board` (`vexel.mjs board`) returns all notes, ReactFlow/native diagrams, `SpatialScene` `vectorGroups`, code cards, graphs, 3D scenes, HTML widgets (`htmlCards`), equations, videos, connectors, standalone shapes, and `boardBounds` with exact `{ x, y, w, h }` coordinates and IDs.
   - `vexelboard_capture_board` (`vexel.mjs capture-board` / `capture-viewport`) captures the full board (auto-fit and restored), current viewport, or a target world region as a PNG for visual verification; `vexelboard_capture_selection` (`capture-selection`) captures the active selection for sketch vectorization.
 - **Create, Move, Resize & Delete**:
-  - Pass explicit `x`/`y`/`w`/`h`/`id` on `vexelboard_add_note`, `vexelboard_add_equation`, `vexelboard_add_code_card`, `vexelboard_create_diagram`, `vexelboard_create_vector_scene`, `vexelboard_create_graph`, and `vexelboard_create_3d_scene` for deterministic multi-step layouts (or omit `x`/`y` to auto-place in empty space).
+  - Pass explicit `x`/`y`/`w`/`h`/`id` on `vexelboard_add_note`, `vexelboard_add_equation`, `vexelboard_add_code_card`, `vexelboard_create_diagram`, `vexelboard_create_vector_scene`, `vexelboard_create_graph`, `vexelboard_create_3d_scene`, and `vexelboard_create_html_card` (with `cardId` in-place update) for deterministic multi-step layouts.
   - `vexelboard_move_elements` (`vexel.mjs move-elements`) repositions or resizes individual cards or entire `SpatialScene`/diagram `vectorGroups` and automatically re-routes bound connectors; `vexelboard_delete_elements` accepts both individual element IDs and group IDs.
 - **Graph, 3D & Code Pipelines**: `vexelboard_create_graph` (all 16 chart types + styling options), `vexelboard_create_3d_scene` (presets and custom 3D primitives), `vexelboard_add_code_card`, and `vexelboard_connect_elements` (auto-links Code → Code, Code → Graph, or Code → 3D Scene pipelines).
-- **Bundled Workspace Skills & CLI**: External agents in this workspace include `.agents/skills/vexelboard-canvas` (with the `vexel.mjs` helper CLI) and `.agents/skills/vexelboard-knowledge` (`search-knowledge` over local SQLite/FTS5/vector Knowledge Studio sources).
 
 ---
 
@@ -479,4 +493,6 @@ Use your whiteboard itself as spatial memory:
 - **Code Studio says a runtime is unavailable**: Install the corresponding compiler or interpreter (e.g., Python 3, Node.js, GCC/Clang, JDK, Go, Rust) and make sure it is available on your system `PATH`.
 - **Connected Code Pipeline or Graph Card isn't updating**: Make sure the cyan connector runs from the source Code Card's output to the downstream Code/Graph/3D card, and press **Run (`Ctrl+Enter`)** on the upstream card; for non-Python languages, check that your program prints valid JSON or newline-delimited data to `stdout`.
 - **YouTube transcript is empty**: Some YouTube videos disable or lack captions; playback, manual seeking, and timestamped notes (`Add Note @ mm:ss`) still work without captions.
+- **External AI app doesn't see Vexelboard skills or MCP yet**: Open **Skills → AI Apps & MCP Bridge** and click **Sync Global Skills & MCP**, ensure Vexelboard is running, and start a fresh chat/session in Antigravity, Claude, or Codex.
+- **Cannot scroll past an HTML widget**: Click outside the widget (or unlock its **Interact** pin button in the header) so wheel events pass through to pan the canvas.
 - **Cannot click on the whiteboard**: Check the Top Bar for the `Click-through · Alt+Space` badge and press **`Alt+Space`** to exit desktop pass-through mode.

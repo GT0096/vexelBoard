@@ -140,6 +140,20 @@ export const AgentBoardMutationSchema = z.discriminatedUnion('type', [
     height: z.number().optional()
   }),
   z.object({
+    type: z.literal('add_html_card'),
+    id: z.string().min(1).optional(),
+    cardId: z.string().min(1).optional(),
+    title: z.string().optional(),
+    html: z.string().min(1),
+    kind: z.string().optional(),
+    color: z.string().optional(),
+    frameless: z.boolean().optional(),
+    x: z.number().optional(),
+    y: z.number().optional(),
+    width: z.number().optional(),
+    height: z.number().optional()
+  }),
+  z.object({
     type: z.literal('add_connector'),
     sourceId: z.string().min(1),
     targetId: z.string().min(1),
@@ -414,6 +428,20 @@ export const AgentBoardSnapshotSchema = z.object({
         title: z.string(),
         chartType: z.string(),
         linkedCodeNodeId: z.string().optional(),
+        x: z.number(),
+        y: z.number(),
+        w: z.number(),
+        h: z.number()
+      })
+    )
+    .default([]),
+  htmlCards: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        kind: z.string().optional(),
+        htmlLength: z.number(),
         x: z.number(),
         y: z.number(),
         w: z.number(),
